@@ -34,6 +34,7 @@ from database import (
     create_user,
     delete_session,
     get_audit_log,
+    get_event,
     get_speaker,
     get_user_by_email,
     get_user_by_id,
@@ -43,6 +44,7 @@ from database import (
     insert_interview,
     list_claims,
     list_entity_links,
+    list_events,
     list_interviews,
     list_speakers,
     list_users,
@@ -52,14 +54,16 @@ from database import (
     update_user_profile,
     update_user_role,
     upsert_entity_link,
+    upsert_event,
     upsert_speaker,
     verify_claim,
 )
-from event_reconciler import EVENT_ID, reconcile_event
+from event_reconciler import EVENT_ID, EVENT_TITLE, EVENT_TITLE_TE, reconcile_event
 from evaluate import run_evaluation
 from kinship_lexicon import extract_entity_mentions
 from languages import SUPPORTED_LANGUAGES, get_language
 from models import (
+    CreateEventRequest,
     InterviewCreate,
     LoginRequest,
     ProfileUpdateRequest,
@@ -114,10 +118,14 @@ def _ingest_interview_pipeline(
     segments: List[Dict[str, Any]] | None = None,
     actor_name: str = "System",
     actor_role: str = "system",
+    event_id: str = EVENT_ID,
 ) -> Dict[str, Any]:
     speaker = get_speaker(speaker_id)
     if not speaker:
         raise HTTPException(status_code=404, detail=f"Unknown speaker_id: {speaker_id}")
+
+    ev = get_event(event_id)
+    ev_title = ev["title"] if ev else EVENT_TITLE
 
     insert_interview({
         "interview_id": interview_id,
@@ -139,6 +147,8 @@ def _ingest_interview_pipeline(
         language=language,
         translation_en=translation_en,
         segments=segments,
+        event_id=event_id,
+        event_title=ev_title,
     )
     insert_claims(extraction["claims"])
 
@@ -162,13 +172,14 @@ def _ingest_interview_pipeline(
     log_audit(
         "INGEST_INTERVIEW",
         interview_id,
-        f"{speaker['display_name']}: extracted {len(extraction['claims'])} claim(s) via {extraction['extractor']}.",
+        f"[{event_id}] {speaker['display_name']}: extracted {len(extraction['claims'])} claim(s) via {extraction['extractor']}.",
         actor_name=actor_name,
         actor_role=actor_role,
     )
-    dossier = reconcile_event(EVENT_ID)
+    dossier = reconcile_event(event_id)
     return {
         "interview_id": interview_id,
+        "event_id": event_id,
         "extractor": extraction["extractor"],
         "claims_extracted": len(extraction["claims"]),
         "entities_detected": len(mentions),
@@ -184,6 +195,14 @@ def seed_database_if_empty(force: bool = False) -> bool:
     if not SAMPLE_DATA_PATH.exists():
         return False
     data = json.loads(SAMPLE_DATA_PATH.read_text(encoding="utf-8"))
+    upsert_event({
+        "event_id": EVENT_ID,
+        "title": EVENT_TITLE,
+        "title_te": EVENT_TITLE_TE,
+        "description": "Sample 3-witness Telugu family relocation story demonstrating Temporal Anchor Algebra.",
+        "created_by": "AATHMIYA Sample Demo",
+        "is_sample": True,
+    })
     for spk in data.get("speakers", []):
         upsert_speaker(spk)
     for iv in data.get("interviews", []):
@@ -317,11 +336,41 @@ def get_demo_followup():
     return data.get("demo_followup_answer", {})
 
 
-# ── Core Dossier & Witnesses ──────────────────────────────────────────────────
+# ── Core Dossier, Multi-Events & Witnesses ────────────────────────────────────
+@app.get("/api/events")
+def get_events():
+    return {"events": list_events()}
+
+
+@app.post("/api/events")
+def create_family_event(
+    payload: CreateEventRequest,
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
+    title = payload.title.strip()
+    if len(title) < 3:
+        raise HTTPException(status_code=400, detail="Event title must be at least 3 characters.")
+    ev_id = f"E-{uuid.uuid4().hex[:5].upper()}"
+    name, role = _actor(user)
+    upsert_event({
+        "event_id": ev_id,
+        "title": title,
+        "title_te": (payload.title_te or "").strip(),
+        "description": (payload.description or "").strip(),
+        "created_by": name,
+        "is_sample": False,
+    })
+    log_audit("EVENT_CREATED", ev_id, f"Created new family event '{title}'.", name, role)
+    return {"ok": True, "event_id": ev_id, "events": list_events(), "dossier": reconcile_event(ev_id)}
+
+
 @app.get("/api/dossier")
-def get_dossier():
+def get_dossier(event_id: str = EVENT_ID):
+    if not get_event(event_id):
+        event_id = EVENT_ID
     return {
-        "dossier": reconcile_event(EVENT_ID),
+        "dossier": reconcile_event(event_id),
+        "events": list_events(),
         "speakers": list_speakers(),
         "interviews": list_interviews(),
         "audit_log": get_audit_log(20),
@@ -337,6 +386,7 @@ def add_text_interview(
 ):
     iv_id = f"IV-{uuid.uuid4().hex[:5].upper()}"
     name, role = _actor(user)
+    ev_id = payload.event_id or EVENT_ID
     return _ingest_interview_pipeline(
         interview_id=iv_id,
         speaker_id=payload.speaker_id,
@@ -348,6 +398,7 @@ def add_text_interview(
         segments=[s.model_dump() for s in payload.segments],
         actor_name=name,
         actor_role=role,
+        event_id=ev_id,
     )
 
 
@@ -369,6 +420,7 @@ def submit_followup_answer(
             translation = tr["translated_text"]
 
     name, role = _actor(user)
+    ev_id = payload.event_id or EVENT_ID
     result = _ingest_interview_pipeline(
         interview_id=iv_id,
         speaker_id=payload.speaker_id,
@@ -379,6 +431,7 @@ def submit_followup_answer(
         source_audio=f"followup_{iv_id.lower()}.wav",
         actor_name=name,
         actor_role=role,
+        event_id=ev_id,
     )
     log_audit("FOLLOWUP_ANSWERED", payload.question_id, f"Closed-loop re-investigation triggered by {payload.speaker_id}.", name, role)
     return result
@@ -392,6 +445,8 @@ async def transcribe_and_ingest(
     title: str = Form("Uploaded Audio Testimony"),
     mode: str = Form("codemix"),
     language_code: str = Form("te-IN"),
+    event_id: str = Form(EVENT_ID),
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
 ):
     allowed = {
         "audio/wav", "audio/x-wav", "audio/mpeg", "audio/mp3",
@@ -428,6 +483,7 @@ async def transcribe_and_ingest(
         if tr.get("ok"):
             translation_en = tr["translated_text"]
 
+    name, role = _actor(user)
     ingested = _ingest_interview_pipeline(
         interview_id=f"IV-{uuid.uuid4().hex[:5].upper()}",
         speaker_id=speaker_id,
@@ -436,6 +492,9 @@ async def transcribe_and_ingest(
         language=stt.get("language_code", language_code),
         translation_en=translation_en,
         source_audio=safe_name,
+        actor_name=name,
+        actor_role=role,
+        event_id=event_id or EVENT_ID,
     )
     return {"ok": True, "transcription": stt, **ingested}
 

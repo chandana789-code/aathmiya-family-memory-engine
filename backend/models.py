@@ -52,6 +52,7 @@ class InterviewCreate(BaseModel):
     source_audio: Optional[str] = None
     segments: List[TranscriptSegment] = Field(default_factory=list)
     mode: str = "transcribe"
+    event_id: Optional[str] = "E001"
 
 
 class Claim(BaseModel):
@@ -164,6 +165,13 @@ class QuickAnswerRequest(BaseModel):
     transcript: str
     language: str = "te-IN"
     translation_en: Optional[str] = None
+    event_id: Optional[str] = "E001"
+
+
+class CreateEventRequest(BaseModel):
+    title: str
+    title_te: Optional[str] = ""
+    description: Optional[str] = ""
 
 
 class RegisterRequest(BaseModel):

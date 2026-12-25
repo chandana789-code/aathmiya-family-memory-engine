@@ -290,13 +290,21 @@ def extract_claims(
     language: str = "te-IN",
     translation_en: Optional[str] = None,
     segments: Optional[List[Dict[str, Any]]] = None,
+    event_id: str = DEFAULT_EVENT_ID,
+    event_title: str = DEFAULT_EVENT_TITLE,
 ) -> Dict[str, Any]:
     """Return {'claims': [...], 'extractor': 'sarvam-105b' | 'hybrid_local_parser'}."""
     llm_claims = _extract_with_llm(transcript, speaker, interview_id, source_audio, language)
     if llm_claims:
+        for c in llm_claims:
+            c["event_id"] = event_id
+            c["event_title"] = event_title
         return {"claims": llm_claims, "extractor": "sarvam-105b"}
 
     local_claims = _extract_deterministic(
         transcript, translation_en, speaker, interview_id, source_audio, language, segments
     )
+    for c in local_claims:
+        c["event_id"] = event_id
+        c["event_title"] = event_title
     return {"claims": local_claims, "extractor": "hybrid_local_parser"}

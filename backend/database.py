@@ -131,6 +131,16 @@ def init_db() -> None:
                 created_at TEXT NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS events (
+                event_id TEXT PRIMARY KEY,
+                title TEXT NOT NULL,
+                title_te TEXT DEFAULT '',
+                description TEXT DEFAULT '',
+                created_by TEXT DEFAULT 'System',
+                is_sample INTEGER DEFAULT 0,
+                created_at TEXT NOT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS sessions (
                 token TEXT PRIMARY KEY,
                 user_id TEXT NOT NULL,
@@ -174,11 +184,61 @@ def get_audit_log(limit: int = 25) -> List[Dict[str, Any]]:
 
 def clear_all_data(keep_users: bool = True) -> None:
     with get_conn() as conn:
-        for table in ("audit_log", "questions", "entity_links", "claims", "interviews", "speakers"):
+        for table in ("audit_log", "questions", "entity_links", "claims", "interviews", "speakers", "events"):
             conn.execute(f"DELETE FROM {table}")
         if not keep_users:
             conn.execute("DELETE FROM sessions")
             conn.execute("DELETE FROM users")
+
+
+# ── Multi-Event Family Archive ────────────────────────────────────────────────
+def upsert_event(e: Dict[str, Any]) -> None:
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT OR REPLACE INTO events
+            (event_id, title, title_te, description, created_by, is_sample, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                e["event_id"],
+                e["title"].strip(),
+                e.get("title_te", "").strip(),
+                e.get("description", "").strip(),
+                e.get("created_by", "Family Archivist"),
+                1 if e.get("is_sample") else 0,
+                e.get("created_at", datetime.now(timezone.utc).isoformat()),
+            ),
+        )
+
+
+def list_events() -> List[Dict[str, Any]]:
+    with get_conn() as conn:
+        rows = conn.execute(
+            """
+            SELECT e.*,
+                   (SELECT COUNT(*) FROM claims c WHERE c.event_id = e.event_id) AS claim_count,
+                   (SELECT COUNT(DISTINCT c.speaker_id) FROM claims c WHERE c.event_id = e.event_id) AS witness_count
+            FROM events e
+            ORDER BY e.is_sample DESC, e.created_at DESC
+            """
+        ).fetchall()
+    out = []
+    for r in rows:
+        d = dict(r)
+        d["is_sample"] = bool(d.get("is_sample"))
+        out.append(d)
+    return out
+
+
+def get_event(event_id: str) -> Optional[Dict[str, Any]]:
+    with get_conn() as conn:
+        row = conn.execute("SELECT * FROM events WHERE event_id = ?", (event_id,)).fetchone()
+    if not row:
+        return None
+    d = dict(row)
+    d["is_sample"] = bool(d.get("is_sample"))
+    return d
 
 
 # ── User Accounts, Profiles & Sessions ────────────────────────────────────────

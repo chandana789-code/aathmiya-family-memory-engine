@@ -10,6 +10,7 @@ from collections import defaultdict
 from typing import Any, Dict, List, Tuple
 
 from database import (
+    get_event,
     list_claims,
     list_entity_links,
     list_questions,
@@ -185,23 +186,32 @@ def reconcile_event(event_id: str = EVENT_ID) -> Dict[str, Any]:
     verified_bonus = sum(1 for c in claims if c.get("human_verified")) * 3
     dispute_penalty = disputed_count * 9
     raw_score = (coverage_ratio * 65) + (corroborated_count * 12) + verified_bonus - dispute_penalty
-    evidence_score = max(12, min(100, int(round(raw_score))))
+    evidence_score = 0 if len(claims) == 0 else max(12, min(100, int(round(raw_score))))
 
     # Regenerate information-gain follow-up questions
-    questions = generate_next_questions(event_id, slots_out, claims)
+    questions = generate_next_questions(event_id, slots_out, claims) if claims else []
     replace_questions(event_id, questions)
     all_questions = list_questions(event_id)
 
-    summary = (
-        f"Synthesized {len(claims)} atomic claims from {len(witness_ids)} family witnesses. "
-        f"{corroborated_count} corroborated · {disputed_count} disputed · "
-        f"{missing_count} missing-memory gap(s)."
-    )
+    ev_meta = get_event(event_id)
+    ev_title = ev_meta["title"] if ev_meta else (EVENT_TITLE if event_id == EVENT_ID else f"Family Event {event_id}")
+    ev_title_te = ev_meta["title_te"] if ev_meta else (EVENT_TITLE_TE if event_id == EVENT_ID else "")
+    is_sample = ev_meta["is_sample"] if ev_meta else (event_id == EVENT_ID)
+
+    if len(claims) == 0:
+        summary = "No memories recorded for this event yet! Click 'Share My Memory' or 'Upload Audio' to add the first family witness."
+    else:
+        summary = (
+            f"Synthesized {len(claims)} atomic claims from {len(witness_ids)} family witnesses. "
+            f"{corroborated_count} corroborated · {disputed_count} disputed · "
+            f"{missing_count} missing-memory gap(s)."
+        )
 
     return {
         "event_id": event_id,
-        "title": EVENT_TITLE,
-        "title_te": EVENT_TITLE_TE,
+        "title": ev_title,
+        "title_te": ev_title_te,
+        "is_sample": is_sample,
         "summary": summary,
         "witness_count": len(witness_ids),
         "total_claims": len(claims),

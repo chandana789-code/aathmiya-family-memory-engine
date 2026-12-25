@@ -604,6 +604,35 @@
       border-top: 1px dashed var(--line); margin-top: 2px;
       display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
     }
+    .event-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: linear-gradient(90deg, rgba(10,23,74,0.04), rgba(255,103,31,0.05), rgba(4,106,56,0.04));
+      border: 1px solid var(--line); border-radius: 13px;
+      padding: 10px 14px; margin-bottom: 12px;
+    }
+    .event-pills { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .ev-pill {
+      padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+    }
+    .ev-pill.active { background: #0a174a; color: #fff; border-color: #0a174a; }
+    .sample-tag { font-size: 9.5px; font-weight: 800; padding: 1px 5px; border-radius: 4px; background: #fef3c7; color: #92400e; margin-left: 4px; }
+    .personal-card {
+      background: linear-gradient(120deg, #fff9f2 0%, #ffffff 55%, #f0fdf4 100%);
+      border: 1px solid #e7d8c1; border-left: 5px solid #ff671f;
+      border-radius: 14px; padding: 14px 18px; margin-bottom: 14px;
+      display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
+      box-shadow: 0 8px 22px rgba(10, 23, 74, 0.05);
+    }
+    .mic-box {
+      border: 1px dashed #c7d2fe; background: #f8faff; border-radius: 11px;
+      padding: 11px; margin-bottom: 10px;
+    }
+    .mic-btn-rec {
+      background: #dc2626; border-color: #dc2626; color: #fff;
+    }
+    .mic-btn-rec.recording { animation: recPulse 1.1s infinite; }
+    @keyframes recPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(220,38,38,0.5); } 50% { box-shadow: 0 0 0 8px rgba(220,38,38,0); } }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -823,6 +852,28 @@
   </header>
 
   <main class="container">
+    <!-- Multi-Event Switcher (Sample Demo + Real User Family Events!) -->
+    <section class="event-bar" aria-label="Family Event Archive">
+      <div class="event-pills">
+        <span class="lang-lbl">Family Events:</span>
+        <div id="event-pills" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+      </div>
+      <button class="btn-sm btn-primary" onclick="openModal('new-event-modal', false)">+ New Family Event</button>
+    </section>
+
+    <!-- Personalized Witness Inbox Card (shown after Sign In) -->
+    <section id="personal-card" class="personal-card hidden" aria-label="Share My Memory">
+      <div>
+        <div class="eyebrow" style="color:#046a38; margin-bottom:2px;">Your Personal Memory Space</div>
+        <div id="personal-greeting" class="serif" style="font-size:18px; font-weight:700;"></div>
+        <div id="personal-sub" style="font-size:12.5px; color:var(--muted);"></div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn-sm btn-indigo" onclick="openPersonalShare('audio')">🎙 Record Voice Memory</button>
+        <button class="btn-sm btn-primary" onclick="openPersonalShare('text')">✍️ Share Written Memory</button>
+      </div>
+    </section>
+
     <!-- 10-Indian-Language Switcher (Saaras v4 · Sarvam Translate · Bulbul) -->
     <section class="lang-bar" aria-label="Choose Indian Language">
       <span class="lang-lbl">10 Indian Languages:</span>
@@ -949,7 +1000,19 @@
       </div>
 
       <div id="mtab-audio" class="hidden">
-        <label>Audio File (.wav, .mp3, .m4a, .ogg — up to 30s REST / Batch ready)</label>
+        <div class="mic-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div>
+              <strong style="font-size:12.5px;">Live Microphone Recorder</strong>
+              <div id="mic-status" style="font-size:11.5px; color:var(--muted);">Speak directly in your chosen Indian language (up to 30s)</div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" id="btn-mic-toggle" class="btn-sm mic-btn-rec" onclick="toggleMicRecord()">● Start Recording</button>
+            </div>
+          </div>
+          <div id="mic-preview" style="margin-top:8px;"></div>
+        </div>
+        <label>OR Upload Audio File (.wav, .mp3, .m4a, .ogg)</label>
         <input id="ingest-file" type="file" accept="audio/*" />
         <label>Saaras v4 Mode</label>
         <select id="ingest-mode">
@@ -1095,6 +1158,29 @@
     </div>
   </div>
 
+  <!-- Modal: Create New Real Family Event -->
+  <div id="new-event-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="card-head" style="margin-bottom:6px; flex-wrap:nowrap;">
+        <div>
+          <h3 class="serif">Create New Family Event</h3>
+          <p class="card-sub">Start a fresh, blank dossier for your own family milestone — no sample data mixed in.</p>
+        </div>
+        <button class="btn-sm" onclick="closeModal('new-event-modal', false)">✕</button>
+      </div>
+      <label>Event Title (English)</label>
+      <input id="ne-title" type="text" placeholder="e.g., Grandparents' Wedding in Tenali (1972)" />
+      <label>Event Title in Native Language (optional)</label>
+      <input id="ne-title-te" type="text" placeholder="ఉదా: తెనాలిలో తాతమ్మ-తాతయ్య పెళ్ళి (1972)" />
+      <label>Short Context / Question to Start With (optional)</label>
+      <textarea id="ne-desc" style="min-height:60px;" placeholder="Who was there? What exact year or village details do you want relatives to recall?"></textarea>
+      <div style="margin-top:14px; display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn-sm" onclick="closeModal('new-event-modal', false)">Cancel</button>
+        <button class="btn-primary" onclick="createNewFamilyEvent()">Create Event Dossier →</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: Evaluation & Trust Metrics -->
   <div id="metrics-modal" class="modal-backdrop">
     <div class="modal wide">
@@ -1122,6 +1208,11 @@
       languages: [],
       localizedQuestion: null,
       localizeEngine: null,
+      eventId: "E001",
+      events: [],
+      recordedBlob: null,
+      mediaRecorder: null,
+      recChunks: [],
     };
 
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1246,10 +1337,12 @@
     async function loadAll() {
       await restoreSession();
       const [data, followup] = await Promise.all([
-        api("/api/dossier"),
+        api(`/api/dossier?event_id=${encodeURIComponent(state.eventId || "E001")}`),
         api("/api/demo-followup").catch(() => null),
       ]);
       state.dossier = data.dossier;
+      state.eventId = data.dossier.event_id;
+      state.events = data.events || [];
       state.speakers = data.speakers;
       state.interviews = data.interviews;
       state.audit = data.audit_log;
@@ -1271,8 +1364,10 @@
       // Hero
       const activeLang = state.languages.find(l => l.code === state.lang);
       document.getElementById("event-title").textContent = d.title;
-      document.getElementById("event-title-te").textContent = activeLang ? activeLang.sample_title : d.title_te;
+      document.getElementById("event-title-te").textContent = d.is_sample ? (activeLang ? activeLang.sample_title : d.title_te) : (d.title_te || "Custom Family Event Dossier");
       document.getElementById("event-summary").textContent = d.summary;
+      renderEventBar();
+      renderPersonalCard();
       renderLangBar();
       document.getElementById("kpi-score").textContent = d.evidence_score;
       document.getElementById("kpi-corr").textContent = d.corroborated_count;
@@ -1412,6 +1507,109 @@
             ${claimsHtml}
           </div>`;
       }).join("");
+    }
+
+    function renderEventBar() {
+      const box = document.getElementById("event-pills");
+      if (!box) return;
+      if (!state.events.length) { box.innerHTML = ""; return; }
+      box.innerHTML = state.events.map((ev) => `
+        <button class="ev-pill ${ev.event_id === state.eventId ? "active" : ""}" onclick="switchEvent('${esc(ev.event_id)}')">
+          ${esc(ev.title)} ${ev.is_sample ? `<span class="sample-tag">DEMO</span>` : `<span style="opacity:0.7; font-size:10.5px;">(${ev.claim_count || 0})</span>`}
+        </button>`).join("");
+    }
+
+    async function switchEvent(evId) {
+      state.eventId = evId;
+      await loadAll();
+      toast(`Switched to event: ${state.dossier?.title || evId}`);
+    }
+
+    async function createNewFamilyEvent() {
+      const title = document.getElementById("ne-title").value.trim();
+      if (title.length < 3) { toast("Please enter a short event title (3+ characters)."); return; }
+      try {
+        const res = await api("/api/events", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title,
+            title_te: document.getElementById("ne-title-te").value.trim(),
+            description: document.getElementById("ne-desc").value.trim(),
+          }),
+        });
+        document.getElementById("ne-title").value = "";
+        document.getElementById("ne-title-te").value = "";
+        document.getElementById("ne-desc").value = "";
+        closeModal("new-event-modal", false);
+        state.eventId = res.event_id;
+        await loadAll();
+        toast(`Created "${title}"! Add the first family memory now.`);
+      } catch (err) {
+        toast("Could not create event: " + err.message, 4500);
+      }
+    }
+
+    function renderPersonalCard() {
+      const card = document.getElementById("personal-card");
+      if (!card) return;
+      if (!state.user) { card.classList.add("hidden"); return; }
+      card.classList.remove("hidden");
+      const langObj = state.languages.find(l => l.code === state.lang);
+      const greet = langObj?.greeting || "Namaskaram";
+      const st = state.stats || {};
+      const birthNote = state.user.birth_year ? `Birth year ${state.user.birth_year} active for relative dates` : "Add your birth year in Profile to auto-resolve Class/age memories";
+      document.getElementById("personal-greeting").textContent = `${greet}, ${state.user.display_name}!`;
+      document.getElementById("personal-sub").textContent = `Role: ${state.user.role.toUpperCase()} · ${st.claims_contributed ?? 0} claim(s) contributed · ${birthNote}.`;
+    }
+
+    function openPersonalShare(tab) {
+      openModal("ingest-modal");
+      if (state.user?.linked_speaker_id) {
+        const sel = document.getElementById("ingest-speaker");
+        if (sel) sel.value = state.user.linked_speaker_id;
+      }
+      document.querySelectorAll("[data-mtab]").forEach((b) => b.classList.toggle("active", b.dataset.mtab === tab));
+      document.getElementById("mtab-text").classList.toggle("hidden", tab !== "text");
+      document.getElementById("mtab-audio").classList.toggle("hidden", tab !== "audio");
+    }
+
+    async function toggleMicRecord() {
+      const btn = document.getElementById("btn-mic-toggle");
+      const status = document.getElementById("mic-status");
+      const preview = document.getElementById("mic-preview");
+      if (state.mediaRecorder && state.mediaRecorder.state === "recording") {
+        state.mediaRecorder.stop();
+        btn.textContent = "● Start Recording";
+        btn.classList.remove("recording");
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        toast("Microphone recording requires HTTPS or localhost.", 4500);
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        state.recChunks = [];
+        state.recordedBlob = null;
+        const mr = new MediaRecorder(stream);
+        state.mediaRecorder = mr;
+        mr.ondataavailable = (e) => { if (e.data.size > 0) state.recChunks.push(e.data); };
+        mr.onstop = () => {
+          stream.getTracks().forEach((t) => t.stop());
+          const blob = new Blob(state.recChunks, { type: "audio/webm" });
+          state.recordedBlob = blob;
+          const url = URL.createObjectURL(blob);
+          preview.innerHTML = `<audio controls src="${url}" style="width:100%; height:34px;"></audio>`;
+          status.textContent = `Recorded ${(blob.size / 1024).toFixed(0)} KB — click "Transcribe with Saaras v4 & Reconcile" below!`;
+        };
+        mr.start();
+        btn.textContent = "■ Stop Recording";
+        btn.classList.add("recording");
+        status.textContent = "Listening… speak your family memory now (auto-stops when you click Stop).";
+      } catch (err) {
+        toast("Microphone permission denied: " + err.message, 4500);
+      }
     }
 
     function renderLangBar() {
@@ -1642,6 +1840,7 @@
           transcript: state.demoFollowup.transcript,
           translation_en: state.demoFollowup.translation_en,
           language: "te-IN",
+          event_id: state.eventId || "E001",
         }),
       });
       toast(`Closed-loop update complete! Extracted ${res.claims_extracted} new claim(s) via ${res.extractor}. Watch the timeline & Evidence Score update!`, 5000);
@@ -1701,6 +1900,7 @@
           transcript,
           translation_en: document.getElementById("ingest-english").value.trim() || null,
           language: state.lang || "te-IN",
+          event_id: state.eventId || "E001",
         }),
       });
       modal.classList.remove("open");
@@ -1712,20 +1912,24 @@
 
     document.getElementById("btn-submit-audio").addEventListener("click", async () => {
       const fileInput = document.getElementById("ingest-file");
-      if (!fileInput.files.length) { toast("Please select an audio file first."); return; }
+      const audioBlob = state.recordedBlob || (fileInput.files.length ? fileInput.files[0] : null);
+      if (!audioBlob) { toast("Please record using the mic OR select an audio file first."); return; }
       const fd = new FormData();
-      fd.append("file", fileInput.files[0]);
+      fd.append("file", audioBlob, state.recordedBlob ? "mic_memory.webm" : fileInput.files[0].name);
       fd.append("speaker_id", document.getElementById("ingest-speaker").value);
-      fd.append("title", document.getElementById("ingest-title").value.trim() || "Uploaded Audio Testimony");
+      fd.append("title", document.getElementById("ingest-title").value.trim() || "Recorded Audio Testimony");
       fd.append("mode", document.getElementById("ingest-mode").value);
       fd.append("language_code", state.lang || "te-IN");
+      fd.append("event_id", state.eventId || "E001");
       toast("Sending audio to Sarvam Saaras v4…");
       const res = await api("/api/transcribe-and-ingest", { method: "POST", body: fd });
       if (!res.ok) {
         toast(res.transcription?.error || "Add SARVAM_API_KEY in .env for live Saaras v4 transcription.", 5500);
         return;
       }
-      modal.classList.remove("open");
+      state.recordedBlob = null;
+      document.getElementById("mic-preview").innerHTML = "";
+      closeModal("ingest-modal");
       toast(`Transcribed with Saaras v4 & extracted ${res.claims_extracted} claim(s)!`);
       loadAll();
     });
@@ -1889,7 +2093,7 @@
       }
     }
 
-    ["auth-modal", "profile-modal", "admin-modal", "metrics-modal"].forEach((id) => {
+    ["auth-modal", "profile-modal", "admin-modal", "metrics-modal", "new-event-modal"].forEach((id) => {
       document.getElementById(id).addEventListener("click", (e) => { if (e.target.id === id) closeModal(id); });
     });
 
