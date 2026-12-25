@@ -1,15 +1,4 @@
-"""Verified Sarvam AI API Service Layer.
 
-Integrates the four core Sarvam AI products for AATHMIYA:
-  1. Saaras v4          — Speech-to-Text (transcribe / codemix / translate / translit)
-  2. Sarvam-105B        — Chat Completions v2 (structured claim extraction & reasoning)
-  3. Mayura / Translate — Telugu <-> English translation (conversational & formal)
-  4. Bulbul v4 Flash    — Text-to-Speech (spoken Telugu follow-up questions)
-
-When SARVAM_API_KEY is not configured (or AATHMIYA_DEMO_MODE=true), every method
-fails safely and reports `mode: "demo_fallback"` so the UI always stays live and
-transparent during hackathon judging.
-"""
 from __future__ import annotations
 
 import base64
