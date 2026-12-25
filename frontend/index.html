@@ -1,0 +1,1961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AATHMIYA — Cross-Witness Family Memory Intelligence</title>
+  <style>
+    :root {
+      --bg: #f6f1e7;
+      --paper: #fffdf8;
+      --paper-2: #f1e9da;
+      --ink: #1e2430;
+      --muted: #5f6675;
+      --line: #ddd2be;
+      --terracotta: #9a3412;
+      --terracotta-soft: #fdebe4;
+      --indigo: #1e3a8a;
+      --indigo-soft: #e8eefb;
+      --forest: #166534;
+      --forest-soft: #e6f4ea;
+      --ochre: #92400e;
+      --ochre-soft: #fef3c7;
+      --slate: #475569;
+      --slate-soft: #eceff4;
+      --shadow: 0 10px 30px rgba(30, 36, 48, 0.06);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, "Nirmala UI", "Noto Sans Telugu", sans-serif;
+      line-height: 1.5;
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(154, 52, 18, 0.055), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(30, 58, 138, 0.05), transparent 34%);
+    }
+
+    .serif { font-family: Georgia, "Times New Roman", "Nirmala UI", serif; }
+    .telugu { font-family: "Nirmala UI", "Noto Sans Telugu", "Gautami", sans-serif; }
+
+    /* Header */
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(246, 241, 231, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      max-width: 1320px; margin: 0 auto; padding: 14px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 40px; height: 40px; border-radius: 11px;
+      background: linear-gradient(135deg, var(--terracotta), #6c240c);
+      color: #fff; font-weight: 800; font-size: 20px;
+      display: grid; place-items: center;
+      box-shadow: 0 6px 14px rgba(154, 52, 18, 0.25);
+    }
+    .brand h1 { margin: 0; font-size: 20px; letter-spacing: 0.08em; }
+    .brand p { margin: 0; font-size: 12px; color: var(--muted); }
+
+    .topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--line); background: var(--paper);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ochre); }
+    .dot.live { background: #16a34a; box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.16); }
+
+    button, .btn {
+      font-family: inherit; cursor: pointer; border-radius: 10px;
+      border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+      font-size: 13px; font-weight: 600; padding: 8px 13px;
+      transition: transform 0.08s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    button:hover { background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
+    button:active { transform: translateY(1px); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--terracotta); border-color: var(--terracotta); color: #fff;
+    }
+    .btn-primary:hover { background: #832a0e; }
+    .btn-indigo {
+      background: var(--indigo); border-color: var(--indigo); color: #fff;
+    }
+    .btn-indigo:hover { background: #172d6e; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+
+    /* Container */
+    .container { max-width: 1320px; margin: 0 auto; padding: 22px 24px 60px; }
+
+    /* Hero Dossier */
+    .hero {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 24px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 960px) { .hero { grid-template-columns: 1fr; } }
+
+    .eyebrow {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.12em; color: var(--terracotta); margin-bottom: 6px;
+    }
+    .hero h2 { margin: 0 0 4px; font-size: 28px; line-height: 1.2; }
+    .hero-te { margin: 0 0 12px; font-size: 16px; color: var(--muted); }
+    .hero-summary { margin: 0; font-size: 14px; color: #363e4d; max-width: 68ch; }
+
+    .kpis {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+    }
+    @media (max-width: 600px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
+      padding: 12px 10px; text-align: center;
+    }
+    .kpi-val { font-size: 26px; font-weight: 800; line-height: 1.1; }
+    .kpi-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 4px; }
+    .kpi.score .kpi-val { color: var(--indigo); }
+    .kpi.ok .kpi-val { color: var(--forest); }
+    .kpi.warn .kpi-val { color: var(--terracotta); }
+    .kpi.miss .kpi-val { color: var(--ochre); }
+
+    /* Card */
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    .card-head {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 12px; margin-bottom: 14px; flex-wrap: wrap;
+    }
+    .card-title { margin: 0; font-size: 17px; }
+    .card-sub { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+
+    /* Timeline SVG */
+    .timeline-wrap { width: 100%; overflow-x: auto; }
+    .timeline-explain {
+      margin-top: 10px; padding: 10px 14px; border-radius: 10px;
+      background: var(--paper-2); font-size: 13px; color: #363e4d;
+      border-left: 4px solid var(--terracotta);
+    }
+    .timeline-explain.ok { border-left-color: var(--forest); background: var(--forest-soft); }
+
+    /* Main Grid */
+    .grid {
+      display: grid; grid-template-columns: 1.32fr 0.98fr; gap: 20px; align-items: start;
+    }
+    @media (max-width: 1020px) { .grid { grid-template-columns: 1fr; } }
+
+    /* Status Badges */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+      padding: 3px 8px; border-radius: 999px; white-space: nowrap;
+    }
+    .badge.corroborated, .badge.confirmed { background: var(--forest-soft); color: var(--forest); }
+    .badge.disputed, .badge.rejected { background: var(--terracotta-soft); color: var(--terracotta); }
+    .badge.inferred, .badge.proposed { background: var(--indigo-soft); color: var(--indigo); }
+    .badge.direct, .badge.partial { background: var(--slate-soft); color: var(--slate); }
+    .badge.missing, .badge.unknown { background: var(--ochre-soft); color: var(--ochre); }
+
+    /* Slot Matrix */
+    .slot-card {
+      border: 1px solid var(--line); border-radius: 12px; padding: 14px;
+      margin-bottom: 12px; background: #fffcf5;
+    }
+    .slot-card.disputed { border-color: #e4a993; background: #fff8f5; }
+    .slot-card.corroborated { border-color: #a9d5b6; background: #f8fcf9; }
+    .slot-card.missing { border-style: dashed; border-color: #d9b87a; background: #fffdf4; }
+    .slot-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+    .slot-title { font-weight: 700; font-size: 14.5px; }
+    .slot-summary { font-size: 12.5px; color: var(--muted); margin: 0 0 10px; }
+
+    .claim-item {
+      border-top: 1px solid rgba(221, 210, 190, 0.7);
+      padding-top: 10px; margin-top: 10px;
+    }
+    .claim-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .speaker-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12.5px; font-weight: 700;
+    }
+    .spk-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .claim-val { font-size: 14px; font-weight: 700; margin: 4px 0 3px; }
+    .claim-quote {
+      font-size: 13.5px; padding: 7px 10px; border-radius: 8px;
+      background: var(--bg); color: var(--ink); margin: 5px 0;
+      border-left: 3px solid var(--line);
+    }
+    .claim-gloss { font-size: 12px; color: var(--muted); font-style: italic; margin: 2px 0 4px; }
+    .claim-meta {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); margin-top: 4px;
+    }
+    .audio-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 7px; border-radius: 6px; background: var(--paper-2);
+      font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: #363e4d;
+    }
+    .derivation {
+      margin-top: 5px; font-size: 11.5px; color: var(--indigo);
+      background: var(--indigo-soft); padding: 5px 9px; border-radius: 7px;
+    }
+
+    /* Questions */
+    .q-card {
+      border: 1px solid #d5dbe8; border-radius: 12px; padding: 14px;
+      background: #f9fbff; margin-bottom: 12px;
+    }
+    .q-card.top { border: 2px solid var(--indigo); background: #f4f7fe; }
+    .q-card.answered { border-color: #a9d5b6; background: var(--forest-soft); opacity: 0.9; }
+    .q-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+    .q-te { font-size: 15px; font-weight: 700; color: var(--ink); margin: 6px 0 4px; }
+    .q-en { font-size: 13px; color: #334155; margin: 0 0 8px; }
+    .q-why { font-size: 11.5px; color: var(--muted); margin: 0 0 10px; }
+    .q-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    /* Entity Links */
+    .ent-item {
+      border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+      margin-bottom: 9px; background: #fffcf6;
+    }
+    .ent-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .ent-surface { font-weight: 700; font-size: 14px; color: var(--terracotta); }
+    .ent-note { font-size: 12px; color: var(--muted); margin: 4px 0 6px; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+    .tab-btn {
+      border: none; border-bottom: 2px solid transparent; border-radius: 0;
+      background: transparent; padding: 8px 12px; color: var(--muted); font-size: 13px;
+    }
+    .tab-btn.active { color: var(--terracotta); border-bottom-color: var(--terracotta); background: transparent; }
+
+    /* Forms */
+    label { display: block; font-size: 12px; font-weight: 700; color: #363e4d; margin: 10px 0 4px; }
+    select, input[type="text"], textarea {
+      width: 100%; border: 1px solid var(--line); border-radius: 9px;
+      padding: 9px 11px; font-family: inherit; font-size: 13px; background: #fff; color: var(--ink);
+    }
+    textarea { min-height: 76px; resize: vertical; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      max-width: 390px; background: var(--ink); color: #fff;
+      padding: 12px 16px; border-radius: 12px; font-size: 13px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.22);
+      transform: translateY(20px); opacity: 0; pointer-events: none;
+      transition: all 0.2s ease;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    /* Audit list */
+    .audit-row {
+      font-size: 12px; padding: 7px 0; border-bottom: 1px dashed var(--line);
+      display: flex; gap: 8px; justify-content: space-between;
+    }
+    .audit-act { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--indigo); font-weight: 700; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+      display: none; place-items: center; z-index: 50; padding: 18px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: var(--paper); border-radius: 16px; border: 1px solid var(--line);
+      max-width: 560px; width: 100%; padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.25);
+    }
+    .modal h3 { margin: 0 0 6px; font-size: 18px; }
+
+    .sarvam-strip {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;
+    }
+    .sarvam-chip {
+      font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 7px;
+      background: var(--paper-2); color: #3d352a; border: 1px solid var(--line);
+    }
+    .modal.wide { max-width: 720px; max-height: 86vh; overflow-y: auto; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+    .demo-btns { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 6px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+    @media (max-width: 600px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+    .stat-box { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px; text-align: center; }
+    .stat-box strong { display: block; font-size: 20px; color: var(--indigo); }
+    .stat-box span { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .role-tag { font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 999px; text-transform: uppercase; }
+    .role-tag.admin { background: var(--terracotta-soft); color: var(--terracotta); }
+    .role-tag.member { background: var(--indigo-soft); color: var(--indigo); }
+    .role-tag.guest { background: var(--slate-soft); color: var(--slate); }
+
+    /* Sarvam x Sovereign India Animated Tricolor Ribbon */
+    .india-ribbon {
+      height: 5px; width: 100%;
+      background: linear-gradient(90deg, #ff671f 0%, #ff8a3d 18%, #ffffff 34%, #ffffff 66%, #0b8a49 82%, #046a38 100%);
+      position: fixed; top: 0; left: 0; z-index: 100; overflow: hidden;
+      box-shadow: 0 2px 12px rgba(255, 103, 31, 0.25);
+    }
+    .india-ribbon::after {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.65), transparent);
+      width: 35%;
+      animation: ribbonSheen 4.5s ease-in-out infinite;
+    }
+    @keyframes ribbonSheen {
+      0% { transform: translateX(-120%); }
+      55%, 100% { transform: translateX(340%); }
+    }
+
+    /* Full-Screen Tiranga x Ashoka Chakra Welcome & Auth Gate */
+    #auth-gate {
+      position: fixed; inset: 0; z-index: 80;
+      display: grid; grid-template-columns: 1.14fr 0.86fr;
+      background: #ffffff;
+      padding-top: 5px;
+      overflow-y: auto;
+      transition: opacity 0.45s cubic-bezier(.22,1,.36,1), transform 0.45s cubic-bezier(.22,1,.36,1);
+    }
+    #auth-gate.leaving { opacity: 0; transform: scale(1.015); pointer-events: none; }
+    @media (max-width: 960px) {
+      #auth-gate { grid-template-columns: 1fr; }
+      .gate-hero { padding: 28px 22px 24px !important; min-height: auto; }
+    }
+
+    .gate-hero {
+      position: relative; overflow: hidden;
+      background:
+        radial-gradient(ellipse 68% 55% at 10% 8%, rgba(255, 103, 31, 0.34), transparent 62%),
+        radial-gradient(ellipse 62% 52% at 88% 92%, rgba(4, 106, 56, 0.34), transparent 62%),
+        radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.06), transparent 55%),
+        linear-gradient(155deg, #060d2d 0%, #0a174a 48%, #07123a 100%);
+      color: #f8fafc;
+      padding: 36px 46px 30px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 18px;
+    }
+
+    /* Animated silk-wave Tiranga aurora ribbons */
+    .tiranga-wave {
+      position: absolute; inset: -30%; pointer-events: none; z-index: 0;
+      background:
+        conic-gradient(from 140deg at 50% 50%,
+          rgba(255,103,31,0.16) 0deg,
+          transparent 75deg,
+          rgba(255,255,255,0.06) 130deg,
+          transparent 185deg,
+          rgba(4,106,56,0.18) 250deg,
+          transparent 320deg);
+      filter: blur(46px);
+      animation: auroraDrift 22s ease-in-out infinite alternate;
+    }
+    @keyframes auroraDrift {
+      0% { transform: translate(-4%, -3%) rotate(0deg) scale(1); }
+      100% { transform: translate(4%, 3%) rotate(18deg) scale(1.08); }
+    }
+
+    /* Luminous 24-Spoke Rotating Ashoka Chakra */
+    .gate-chakra {
+      position: absolute; right: -115px; bottom: -115px;
+      width: 460px; height: 460px; opacity: 0.22; pointer-events: none; z-index: 0;
+      animation: chakraSpin 48s linear infinite;
+      filter: drop-shadow(0 0 28px rgba(147, 197, 253, 0.25));
+    }
+    .gate-chakra-outer {
+      position: absolute; right: -145px; bottom: -145px;
+      width: 520px; height: 520px; opacity: 0.14; pointer-events: none; z-index: 0;
+      animation: chakraSpinReverse 75s linear infinite;
+    }
+    @keyframes chakraSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes chakraSpinReverse { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+
+    /* Subtle rising tricolor light motes */
+    .motes { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+    .mote {
+      position: absolute; bottom: -14px; border-radius: 50%; opacity: 0;
+      animation: floatUp linear infinite;
+    }
+    .mote.s { background: #ff8c42; box-shadow: 0 0 10px #ff671f; }
+    .mote.w { background: #ffffff; box-shadow: 0 0 10px rgba(255,255,255,0.9); }
+    .mote.g { background: #22c55e; box-shadow: 0 0 10px #046a38; }
+    @keyframes floatUp {
+      0% { transform: translateY(0) translateX(0); opacity: 0; }
+      18% { opacity: 0.65; }
+      82% { opacity: 0.55; }
+      100% { transform: translateY(-92vh) translateX(18px); opacity: 0; }
+    }
+
+    /* Staggered entrance animations */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .anim-1 { animation: fadeUp 0.65s cubic-bezier(.22,1,.36,1) both; }
+    .anim-2 { animation: fadeUp 0.72s 0.08s cubic-bezier(.22,1,.36,1) both; }
+    .anim-3 { animation: fadeUp 0.76s 0.16s cubic-bezier(.22,1,.36,1) both; }
+    .anim-4 { animation: fadeUp 0.8s 0.24s cubic-bezier(.22,1,.36,1) both; }
+    .anim-5 { animation: fadeUp 0.85s 0.32s cubic-bezier(.22,1,.36,1) both; }
+
+    .gate-brand { display: flex; align-items: center; gap: 13px; position: relative; z-index: 1; }
+    .gate-logo {
+      width: 48px; height: 48px; border-radius: 14px;
+      background: linear-gradient(145deg, #ff671f 0%, #e65100 65%, #b45309 100%);
+      color: #fff; font-weight: 800; font-size: 24px; display: grid; place-items: center;
+      box-shadow: 0 10px 26px rgba(255, 103, 31, 0.42), inset 0 1px 0 rgba(255,255,255,0.35);
+      border: 1px solid rgba(255,255,255,0.22);
+    }
+    .gate-tag {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.11em; text-transform: uppercase;
+      color: #fff7ed;
+      background: linear-gradient(90deg, rgba(255,103,31,0.2), rgba(255,255,255,0.1), rgba(4,106,56,0.22));
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 5px 12px; border-radius: 999px; margin-bottom: 13px;
+      backdrop-filter: blur(8px);
+    }
+    .flag-svg {
+      width: 18px; height: 12px; border-radius: 2px; flex-shrink: 0;
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.28);
+    }
+    .gate-headline {
+      margin: 0; font-size: clamp(29px, 3.5vw, 44px); line-height: 1.09; letter-spacing: -0.015em;
+      text-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    }
+    .gate-headline .tricolor-text {
+      background: linear-gradient(90deg, #ff9966 0%, #fde68a 48%, #86efac 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .gate-te { margin: 10px 0 10px; font-size: 17px; color: #fed7aa; font-weight: 600; }
+    .gate-desc { margin: 0; max-width: 54ch; color: #cbd5e1; font-size: 13.8px; line-height: 1.55; }
+
+    .gate-features {
+      display: grid; gap: 9px; margin-top: 18px; max-width: 530px; position: relative; z-index: 1;
+    }
+    .gate-feat {
+      display: flex; gap: 11px; align-items: center;
+      padding: 10px 13px; border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      backdrop-filter: blur(10px);
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .gate-feat:hover {
+      transform: translateX(4px);
+      border-color: rgba(255, 165, 92, 0.45);
+      background: rgba(255, 255, 255, 0.1);
+    }
+    .gate-feat-icon {
+      width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center;
+      font-size: 17px; flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255,255,255,0.14);
+    }
+    .gate-feat strong { display: block; font-size: 13px; color: #fff; }
+    .gate-feat span { font-size: 11.7px; color: #cbd5e1; }
+
+    .gate-sarvam-row { display: flex; flex-wrap: wrap; gap: 7px; position: relative; z-index: 1; }
+    .gate-chip {
+      font-size: 11px; font-weight: 700; padding: 4.5px 10px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #f8fafc; letter-spacing: 0.02em;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .gate-chip:hover { border-color: #ff9966; background: rgba(255,103,31,0.18); }
+    .gate-foot { font-size: 11.5px; color: #94a3b8; position: relative; z-index: 1; }
+
+    /* Right Panel: Luminous Living Tiranga Background + Frosted Glass Auth Card */
+    .gate-panel {
+      position: relative; display: grid; place-items: center; padding: 20px 24px;
+      background:
+        radial-gradient(ellipse 72% 48% at 15% 6%, rgba(255, 103, 31, 0.22), transparent 62%),
+        radial-gradient(ellipse 68% 46% at 88% 94%, rgba(4, 106, 56, 0.22), transparent 62%),
+        linear-gradient(160deg, #fff9f2 0%, #ffffff 48%, #f2fbf6 100%);
+      overflow: hidden;
+    }
+    .gate-card-rim {
+      width: 100%; max-width: 446px; padding: 2px; border-radius: 22px;
+      background: linear-gradient(135deg, #ff671f 0%, #fde68a 30%, #e2e8f0 50%, #046a38 100%);
+      box-shadow: 0 26px 65px rgba(10, 23, 74, 0.14);
+      animation: fadeUp 0.72s 0.12s cubic-bezier(.22,1,.36,1) both;
+      position: relative; z-index: 1;
+    }
+    .gate-card {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(20px);
+      border-radius: 20px; padding: 22px 24px 18px;
+    }
+    .gate-card h2 { margin: 0 0 2px; font-size: 22px; color: #0a174a; }
+    .gate-card label { margin: 7px 0 3px; font-size: 11.5px; }
+    .gate-seg {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+      background: #eef2f6; padding: 4px; border-radius: 11px; margin: 12px 0 10px;
+    }
+    .gate-seg button {
+      border: none; background: transparent; padding: 7.5px 10px; border-radius: 8px;
+      font-size: 12.5px; font-weight: 700; color: var(--muted);
+      transition: all 0.2s ease;
+    }
+    .gate-seg button.active {
+      background: #0a174a; color: #fff; box-shadow: 0 4px 12px rgba(10, 23, 74, 0.24);
+    }
+    .gate-card input[type="text"],
+    .gate-card input[type="password"],
+    .gate-card input[type="number"] {
+      width: 100%; border: 1px solid #d5dce6; border-radius: 9px;
+      padding: 8px 11px; font-size: 13px; background: #fff; color: var(--ink);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .gate-card input:focus {
+      outline: none; border-color: #ff671f; box-shadow: 0 0 0 3px rgba(255, 103, 31, 0.16);
+    }
+    .pwd-wrap { position: relative; }
+    .pwd-toggle {
+      position: absolute; right: 7px; top: 50%; transform: translateY(-50%);
+      border: none; background: transparent; padding: 3px 6px; font-size: 11.5px; color: #0a174a; font-weight: 700;
+    }
+    .gate-submit {
+      position: relative; overflow: hidden;
+      width: 100%; margin-top: 12px; padding: 10px 14px; font-size: 13.5px;
+      border-radius: 10px; border: none; color: #fff; font-weight: 700; letter-spacing: 0.01em;
+      background: linear-gradient(100deg, #ff671f 0%, #c2410c 46%, #0a174a 100%);
+      box-shadow: 0 10px 24px rgba(194, 65, 12, 0.3);
+      transition: transform 0.16s ease, box-shadow 0.2s ease;
+    }
+    .gate-submit::after {
+      content: ""; position: absolute; top: 0; left: -100%; width: 55%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.38), transparent);
+      transform: skewX(-22deg);
+      transition: left 0.55s ease;
+    }
+    .gate-submit:hover { transform: translateY(-1px); box-shadow: 0 14px 28px rgba(10, 23, 74, 0.3); }
+    .gate-submit:hover::after { left: 135%; }
+    .gate-error {
+      margin-top: 8px; padding: 7px 10px; border-radius: 8px;
+      background: var(--terracotta-soft); color: var(--terracotta);
+      font-size: 12px; font-weight: 600;
+    }
+    .gate-divider {
+      display: flex; align-items: center; gap: 9px; margin: 12px 0 8px;
+      font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+    }
+    .gate-divider::before, .gate-divider::after { content: ""; flex: 1; height: 1px; background: #e2e8f0; }
+    .gate-demo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .gate-demo-btn {
+      text-align: left; padding: 8px 10px; border-radius: 10px;
+      background: #f8fafc; border: 1px solid #d5dce6;
+      transition: border-color 0.18s ease, transform 0.15s ease, background 0.18s ease;
+    }
+    .gate-demo-btn.saffron:hover { border-color: #ff671f; background: #fff7ed; transform: translateY(-1px); }
+    .gate-demo-btn.green:hover { border-color: #046a38; background: #f0fdf4; transform: translateY(-1px); }
+    .gate-demo-btn strong { display: block; font-size: 12px; color: #0a174a; }
+    .gate-demo-btn span { font-size: 10.5px; color: var(--muted); }
+    .gate-guest {
+      width: 100%; margin-top: 8px; border: none; background: transparent;
+      color: #046a38; font-size: 12px; font-weight: 700; padding: 4px;
+    }
+    .gate-guest:hover { text-decoration: underline; background: transparent; box-shadow: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .gate-chakra, .gate-chakra-outer, .tiranga-wave, .mote, .india-ribbon::after,
+      .anim-1, .anim-2, .anim-3, .anim-4, .anim-5, .gate-card-rim { animation: none !important; }
+    }
+
+    /* Tighten topbar so nothing clips at 1280px */
+    .topbar { margin-top: 5px; }
+    .topbar-inner { padding: 11px 20px; }
+    .topbar-actions { gap: 8px; }
+    .topbar-actions button { padding: 7px 11px; font-size: 12.5px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="india-ribbon"></div>
+
+  <!-- Full-Screen Tiranga x Ashoka Chakra Welcome & Auth Gate -->
+  <section id="auth-gate" aria-label="Welcome to AATHMIYA">
+    <div class="gate-hero">
+      <div class="tiranga-wave"></div>
+      <div class="motes" aria-hidden="true">
+        <span class="mote s" style="left:8%; width:5px; height:5px; animation-duration:13s; animation-delay:0s;"></span>
+        <span class="mote w" style="left:24%; width:4px; height:4px; animation-duration:16s; animation-delay:2.5s;"></span>
+        <span class="mote g" style="left:41%; width:6px; height:6px; animation-duration:14s; animation-delay:1s;"></span>
+        <span class="mote s" style="left:60%; width:4px; height:4px; animation-duration:18s; animation-delay:4s;"></span>
+        <span class="mote w" style="left:75%; width:5px; height:5px; animation-duration:12s; animation-delay:3s;"></span>
+        <span class="mote g" style="left:88%; width:5px; height:5px; animation-duration:15s; animation-delay:0.8s;"></span>
+      </div>
+
+      <!-- Counter-rotating subtle outer ring -->
+      <svg class="gate-chakra-outer" viewBox="0 0 200 200" fill="none" stroke="#93c5fd" stroke-width="0.6">
+        <circle cx="100" cy="100" r="96" stroke-dasharray="2 6"/>
+        <circle cx="100" cy="100" r="88" stroke-dasharray="10 8"/>
+      </svg>
+
+      <!-- Precision 24-Spoke Rotating Ashoka Chakra -->
+      <svg class="gate-chakra" viewBox="0 0 200 200" fill="none">
+        <circle cx="100" cy="100" r="90" stroke="#93c5fd" stroke-width="4.5"/>
+        <circle cx="100" cy="100" r="83" stroke="#bfdbfe" stroke-width="1"/>
+        <circle cx="100" cy="100" r="14" fill="#93c5fd"/>
+        <g id="chakra-spokes" stroke="#93c5fd" stroke-width="1.9"></g>
+      </svg>
+
+      <div class="gate-brand anim-1" style="justify-content:space-between; flex-wrap:wrap;">
+        <div style="display:flex; align-items:center; gap:13px;">
+          <!-- Custom AATHMIYA Family Sentiment Emblem (3 generations + glowing diya + heart roots) -->
+          <div class="gate-logo" title="AATHMIYA — Family Sentiment Emblem" style="background:linear-gradient(145deg,#ff671f 0%,#b45309 58%,#7c2d12 100%); padding:6px;">
+            <svg viewBox="0 0 48 48" width="34" height="34" fill="none" aria-label="AATHMIYA Family Sentiment Logo">
+              <path d="M24 41C14 35 7 28 7 19.5C7 14 11.2 10 16.5 10C19.8 10 22.4 11.7 24 14.3C25.6 11.7 28.2 10 31.5 10C36.8 10 41 14 41 19.5C41 28 34 35 24 41Z" fill="rgba(255,247,237,0.16)" stroke="#fde68a" stroke-width="2"/>
+              <path d="M14 27C17 24 20.5 23 24 23C27.5 23 31 24 34 27C31.2 31.2 27.6 33.4 24 34C20.4 33.4 16.8 31.2 14 27Z" fill="#fde68a"/>
+              <path d="M24 14C26.4 17.2 27 19.4 27 21C27 22.8 25.6 24 24 24C22.4 24 21 22.8 21 21C21 19.4 21.6 17.2 24 14Z" fill="#fff7ed"/>
+              <circle cx="15.5" cy="18.5" r="2.2" fill="#fed7aa"/>
+              <circle cx="32.5" cy="18.5" r="2.2" fill="#86efac"/>
+            </svg>
+          </div>
+          <div>
+            <div style="font-size:20px; font-weight:800; letter-spacing:0.1em;">AATHMIYA <span class="telugu" style="color:#fbbf24; font-weight:700;">· ఆత్మీయ</span></div>
+            <div style="font-size:11.5px; color:#cbd5e1;">Preserving Family Warmth Across Generations</div>
+          </div>
+        </div>
+        <!-- Sarvam AI Co-Brand Mark -->
+        <div style="display:inline-flex; align-items:center; gap:8px; padding:6px 12px; border-radius:999px; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.22); backdrop-filter:blur(8px);">
+          <svg viewBox="0 0 28 28" width="20" height="20" fill="none" aria-hidden="true">
+            <circle cx="14" cy="14" r="12" stroke="#fde68a" stroke-width="1.3" stroke-dasharray="2.5 2"/>
+            <path d="M14 4C16.5 9 16.5 11.5 14 14C11.5 11.5 11.5 9 14 4Z" fill="#ff671f"/>
+            <path d="M24 14C19 16.5 16.5 16.5 14 14C16.5 11.5 19 11.5 24 14Z" fill="#ffffff"/>
+            <path d="M14 24C11.5 19 11.5 16.5 14 14C16.5 16.5 16.5 19 14 24Z" fill="#22c55e"/>
+            <path d="M4 14C9 11.5 11.5 11.5 14 14C11.5 16.5 9 16.5 4 14Z" fill="#93c5fd"/>
+            <circle cx="14" cy="14" r="2.6" fill="#0a174a" stroke="#fde68a" stroke-width="1.1"/>
+          </svg>
+          <span style="font-size:11px; font-weight:700; letter-spacing:0.05em; color:#f8fafc;">POWERED BY <span style="color:#fde68a;">SARVAM AI</span></span>
+        </div>
+      </div>
+
+      <div style="position:relative; z-index:1;">
+        <div class="gate-tag anim-2">
+          <svg class="flag-svg" viewBox="0 0 27 18" aria-hidden="true">
+            <rect width="27" height="6" fill="#FF671F"/>
+            <rect y="6" width="27" height="6" fill="#FFFFFF"/>
+            <rect y="12" width="27" height="6" fill="#046A38"/>
+            <circle cx="13.5" cy="9" r="2.2" fill="none" stroke="#000080" stroke-width="0.6"/>
+          </svg>
+          Sovereign Indian AI · Family Oral History Engine
+        </div>
+        <h1 class="gate-headline serif anim-2">One family's memories.<br/><span class="tricolor-text">Many perspectives.</span><br/>Grounded in evidence.</h1>
+        <p class="gate-te telugu anim-3">మీ కుటుంబ జ్ఞాపకాలను సాక్ష్యాలతో తిరిగి నిర్మించండి</p>
+        <p class="gate-desc anim-3">Reconstruct shared family history from Telugu, English, and code-mixed recordings — reconciling relative dates mathematically, preserving disagreements, and speaking the next-best follow-up question aloud in Telugu.</p>
+
+        <div class="gate-features anim-4">
+          <div class="gate-feat">
+            <span class="gate-feat-icon">⏳</span>
+            <div><strong>Temporal Anchor Algebra</strong><span>Converts "Class 4" &amp; "1986 Godavari floods" into auditable year intervals.</span></div>
+          </div>
+          <div class="gate-feat">
+            <span class="gate-feat-icon">🪔</span>
+            <div><strong>Telugu Kinship &amp; Place Aliases</strong><span>Links బెజవాడ ↔ Vijayawada &amp; preserves Pedda Mamayya, Ammamma, Babai nuance.</span></div>
+          </div>
+          <div class="gate-feat">
+            <span class="gate-feat-icon">🛡️</span>
+            <div><strong>Human-in-the-Loop &amp; AI Consent</strong><span>Every family member controls external AI consent and signs every verified fact.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="anim-5">
+        <div class="gate-sarvam-row">
+          <span class="gate-chip">🎙 Saaras v4 STT</span>
+          <span class="gate-chip">🧠 Sarvam 105B</span>
+          <span class="gate-chip">🌐 Mayura Translate</span>
+          <span class="gate-chip">🔊 Bulbul v4 Flash</span>
+        </div>
+        <div class="gate-foot" style="margin-top:8px;">
+          <span id="gate-sarvam-status">Checking Sarvam AI connection…</span> · Sarvam Year-End Hackathon 2026
+        </div>
+      </div>
+    </div>
+
+    <div class="gate-panel">
+      <div class="gate-card-rim">
+      <div class="gate-card">
+        <div class="eyebrow" style="margin-bottom:2px; color:#046a38;">Family Archive Access</div>
+        <h2 class="serif" id="gate-form-title">Welcome Back</h2>
+        <p class="card-sub" id="gate-form-sub" style="font-size:12px;">Sign in to verify claims, record memories, or manage your family archive.</p>
+
+        <div class="gate-seg">
+          <button id="gtab-btn-login" class="active" onclick="switchGateTab('login')">Sign In</button>
+          <button id="gtab-btn-register" onclick="switchGateTab('register')">Create Account</button>
+        </div>
+
+        <!-- Gate Sign In Form -->
+        <div id="gtab-login">
+          <label>Email Address</label>
+          <input id="gate-login-email" type="text" placeholder="admin@aathmiya.demo" autocomplete="username" />
+          <label>Password</label>
+          <div class="pwd-wrap">
+            <input id="gate-login-pwd" type="password" placeholder="Enter your password" autocomplete="current-password" />
+            <button type="button" class="pwd-toggle" onclick="togglePwd('gate-login-pwd', this)">Show</button>
+          </div>
+          <button id="btn-gate-login" class="gate-submit" onclick="gateLoginSubmit()">Sign In to Family Dossier →</button>
+        </div>
+
+        <!-- Gate Sign Up Form -->
+        <div id="gtab-register" class="hidden">
+          <div class="form-grid" style="gap:8px;">
+            <div>
+              <label>Full Name</label>
+              <input id="gate-reg-name" type="text" placeholder="e.g., Sai Chandana" />
+            </div>
+            <div>
+              <label>Telugu Label</label>
+              <input id="gate-reg-telugu" type="text" placeholder="సాయి చందన" />
+            </div>
+            <div>
+              <label>Family Relation</label>
+              <input id="gate-reg-relation" type="text" placeholder="Daughter / Archivist" value="Family Member" />
+            </div>
+            <div>
+              <label>Birth Year *</label>
+              <input id="gate-reg-birth" type="number" placeholder="e.g., 1977" />
+            </div>
+          </div>
+          <label>Email Address</label>
+          <input id="gate-reg-email" type="text" placeholder="you@family.com" />
+          <label>Password (6+ characters)</label>
+          <div class="pwd-wrap">
+            <input id="gate-reg-pwd" type="password" placeholder="Create a strong password" />
+            <button type="button" class="pwd-toggle" onclick="togglePwd('gate-reg-pwd', this)">Show</button>
+          </div>
+          <label style="display:flex; align-items:center; gap:7px; font-weight:600; margin-top:10px; font-size:12px; cursor:pointer;">
+            <input id="gate-reg-consent" type="checkbox" checked /> Allow Sarvam AI processing for my uploaded testimonies
+          </label>
+          <button id="btn-gate-reg" class="gate-submit" onclick="gateRegisterSubmit()">Create Family Profile &amp; Enter →</button>
+        </div>
+
+        <div id="gate-error" class="gate-error hidden"></div>
+
+        <div class="gate-divider">Quick Judge / Demo Access</div>
+        <div class="gate-demo-grid">
+          <button class="gate-demo-btn saffron" onclick="gateDemoEnter('admin@aathmiya.demo','archivist123')">
+            <strong>🛡 Family Archivist</strong>
+            <span>Admin · Verify &amp; manage roles</span>
+          </button>
+          <button class="gate-demo-btn green" onclick="gateDemoEnter('padma@aathmiya.demo','family123')">
+            <strong>👩 Amma (Padma)</strong>
+            <span>Witness · Share memories</span>
+          </button>
+        </div>
+
+        <button class="gate-guest" onclick="enterAsGuest()">Continue as Guest Preview (Read &amp; Explore) →</button>
+      </div>
+      </div>
+    </div>
+  </section>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" title="AATHMIYA — Family Sentiment Emblem" style="background:linear-gradient(145deg,#ff671f,#b45309 62%,#7c2d12);">
+          <svg viewBox="0 0 48 48" width="26" height="26" fill="none" aria-label="AATHMIYA Family Logo">
+            <path d="M24 41C14 35 7 28 7 19.5C7 14 11.2 10 16.5 10C19.8 10 22.4 11.7 24 14.3C25.6 11.7 28.2 10 31.5 10C36.8 10 41 14 41 19.5C41 28 34 35 24 41Z" fill="rgba(255,247,237,0.18)" stroke="#fde68a" stroke-width="2.2"/>
+            <path d="M14 27C17 24 20.5 23 24 23C27.5 23 31 24 34 27C31.2 31.2 27.6 33.4 24 34C20.4 33.4 16.8 31.2 14 27Z" fill="#fde68a"/>
+            <path d="M24 14C26.4 17.2 27 19.4 27 21C27 22.8 25.6 24 24 24C22.4 24 21 22.8 21 21C21 19.4 21.6 17.2 24 14Z" fill="#fff7ed"/>
+            <circle cx="15.5" cy="18.5" r="2.2" fill="#fed7aa"/>
+            <circle cx="32.5" cy="18.5" r="2.2" fill="#86efac"/>
+          </svg>
+        </div>
+        <div>
+          <h1 style="display:flex; align-items:center; gap:8px;">
+            AATHMIYA <span class="telugu" style="font-size:15px; color:#b45309; font-weight:700;">ఆత్మీయ</span>
+            <span style="display:inline-flex; align-items:center; gap:4px; font-size:10px; font-weight:700; padding:2px 7px; border-radius:999px; background:#0a174a; color:#fde68a; letter-spacing:0.04em;">
+              <svg viewBox="0 0 28 28" width="12" height="12" fill="none"><path d="M14 4C16.5 9 16.5 11.5 14 14C11.5 11.5 11.5 9 14 4Z" fill="#ff671f"/><path d="M24 14C19 16.5 16.5 16.5 14 14C16.5 11.5 19 11.5 24 14Z" fill="#ffffff"/><path d="M14 24C11.5 19 11.5 16.5 14 14C16.5 16.5 16.5 19 14 24Z" fill="#22c55e"/><path d="M4 14C9 11.5 11.5 11.5 14 14C11.5 16.5 9 16.5 4 14Z" fill="#93c5fd"/></svg>
+              SARVAM AI
+            </span>
+          </h1>
+          <p>Cross-Witness Family Memory Intelligence · Indian Heritage Archive</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="sarvam-pill" class="pill"><span class="dot"></span><span>Loading Sarvam status…</span></span>
+        <button id="btn-metrics-open" class="btn" onclick="openMetricsModal()">📊 Metrics</button>
+        <button id="btn-auth-open" class="btn">👤 Sign In / Join</button>
+        <button id="btn-profile-open" class="btn hidden"></button>
+        <button id="btn-admin-open" class="btn hidden" style="border-color:var(--terracotta); color:var(--terracotta);">🛡 Admin</button>
+        <button id="btn-add-audio" class="btn-indigo">🎙 Upload Audio</button>
+        <button id="btn-reset">↺ Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero Dossier Summary -->
+    <section class="hero">
+      <div>
+        <div class="eyebrow">Auditable Family Event Dossier · E001</div>
+        <h2 id="event-title" class="serif">Family Relocation to Vijayawada</h2>
+        <p id="event-title-te" class="hero-te telugu">కుటుంబం విజయవాడకు మారిన సంఘటన</p>
+        <p id="event-summary" class="hero-summary">Loading witness evidence…</p>
+        <div class="sarvam-strip">
+          <span class="sarvam-chip">STT: saaras:v4</span>
+          <span class="sarvam-chip">Reasoning: sarvam-105b</span>
+          <span class="sarvam-chip">Translation: mayura:v1</span>
+          <span class="sarvam-chip">Voice: bulbul:v4-flash</span>
+        </div>
+      </div>
+      <div class="kpis">
+        <div class="kpi score"><div id="kpi-score" class="kpi-val">—</div><div class="kpi-lbl">Evidence Score</div></div>
+        <div class="kpi ok"><div id="kpi-corr" class="kpi-val">—</div><div class="kpi-lbl">Corroborated</div></div>
+        <div class="kpi warn"><div id="kpi-disp" class="kpi-val">—</div><div class="kpi-lbl">Disputed</div></div>
+        <div class="kpi miss"><div id="kpi-miss" class="kpi-val">—</div><div class="kpi-lbl">Missing Gaps</div></div>
+      </div>
+    </section>
+
+    <!-- Temporal Anchor Algebra Visualization -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title serif">Temporal Anchor Algebra — Relative-Date Reconciliation</h3>
+          <p class="card-sub">Converts explicit years (<em>1985, 1987</em>) and Telugu school/historical anchors (<em>Class 4, 1986 Godavari Floods</em>) into mathematical intervals to reveal hidden corroboration vs. real disagreement.</p>
+        </div>
+        <span id="window-badge" class="badge inferred">Computing window…</span>
+      </div>
+      <div id="timeline-svg-wrap" class="timeline-wrap"></div>
+      <div id="timeline-explain" class="timeline-explain">Analyzing cross-witness intervals…</div>
+    </section>
+
+    <!-- Main Two-Column Investigation Workspace -->
+    <div class="grid">
+      <!-- Left Column: Cross-Witness Claim Matrix -->
+      <div>
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title serif">Cross-Witness Evidence Matrix</h3>
+              <p class="card-sub">Every claim preserves its original Telugu testimony, audio timestamp, epistemic status (direct / inferred / corroborated / disputed / missing), and human verification audit.</p>
+            </div>
+            <label style="margin:0; display:flex; align-items:center; gap:6px; font-weight:600; cursor:pointer;">
+              <input type="checkbox" id="toggle-telugu" checked /> Show Telugu Script
+            </label>
+          </div>
+          <div id="slots-container"></div>
+        </section>
+
+        <!-- Audit Log -->
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title serif">Immutable Evidence Audit Log</h3>
+              <p class="card-sub">Tracks every extraction, human verification, alias confirmation, and closed-loop update.</p>
+            </div>
+          </div>
+          <div id="audit-container"></div>
+        </section>
+      </div>
+
+      <!-- Right Column: NBQ Closed Loop + Telugu Kinship & Alias Engine -->
+      <div>
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title serif">Next-Best-Question (Closed-Loop Investigation)</h3>
+              <p class="card-sub">Ranked by uncertainty reduction. Play in spoken Telugu (<strong>Bulbul v4 Flash</strong>) and feed the new answer straight back into the dossier.</p>
+            </div>
+          </div>
+          <div id="questions-container"></div>
+        </section>
+
+        <section class="card">
+          <div class="tabs">
+            <button class="tab-btn active" data-tab="entities">Telugu Kinship &amp; Aliases</button>
+            <button class="tab-btn" data-tab="witnesses">Witness Recordings</button>
+          </div>
+          <div id="tab-entities"></div>
+          <div id="tab-witnesses" class="hidden"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal: Add Audio or Text Testimony -->
+  <div id="ingest-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="card-head" style="margin-bottom:8px;">
+        <h3 class="serif">Add Family Testimony</h3>
+        <button class="btn-sm" id="btn-close-modal">✕</button>
+      </div>
+      <p class="card-sub">Upload a short Telugu/English audio clip (transcribed via <strong>Sarvam Saaras v4</strong>) OR paste a Telugu/code-mixed testimony directly.</p>
+
+      <label>Witness / Relative</label>
+      <select id="ingest-speaker"></select>
+
+      <label>Clip Title</label>
+      <input id="ingest-title" type="text" placeholder="e.g., Babai's Sankranti phone note" value="New Witness Memory Clip" />
+
+      <div class="tabs" style="margin-top:14px;">
+        <button class="tab-btn active" data-mtab="text">Paste Testimony</button>
+        <button class="tab-btn" data-mtab="audio">Upload Audio (Saaras v4)</button>
+      </div>
+
+      <div id="mtab-text">
+        <label>Transcript (Telugu, English, or Code-Mixed)</label>
+        <textarea id="ingest-transcript" placeholder="ఉదా: మేము 1986 గోదావరి వరదలు తర్వాత బెజవాడకు వచ్చాం. రైల్వే ఉద్యోగం బదిలీ అయింది."></textarea>
+        <label>Optional English Gloss</label>
+        <input id="ingest-english" type="text" placeholder="Leave blank for automatic Sarvam Mayura translation (when live)" />
+        <div style="margin-top:14px; display:flex; justify-content:flex-end; gap:8px;">
+          <button id="btn-submit-text" class="btn-primary">Extract Claims &amp; Reconcile Dossier</button>
+        </div>
+      </div>
+
+      <div id="mtab-audio" class="hidden">
+        <label>Audio File (.wav, .mp3, .m4a, .ogg — up to 30s REST / Batch ready)</label>
+        <input id="ingest-file" type="file" accept="audio/*" />
+        <label>Saaras v4 Mode</label>
+        <select id="ingest-mode">
+          <option value="codemix">codemix (Telugu + English natural code-mix)</option>
+          <option value="transcribe">transcribe (Native Telugu script)</option>
+          <option value="translate">translate (Direct to English)</option>
+          <option value="translit">translit (Romanized Telugu)</option>
+        </select>
+        <div style="margin-top:14px; display:flex; justify-content:flex-end; gap:8px;">
+          <button id="btn-submit-audio" class="btn-indigo">Transcribe with Saaras v4 &amp; Reconcile</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Sign In / Sign Up -->
+  <div id="auth-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="card-head" style="margin-bottom:6px;">
+        <h3 class="serif">Family Account &amp; Roles</h3>
+        <button class="btn-sm" onclick="closeModal('auth-modal')">✕</button>
+      </div>
+      <p class="card-sub">Sign in to get attributed audit logs, calibrate your <strong>birth year</strong> for Temporal Anchor Algebra, or open the <strong>Family Archivist (Admin)</strong> console.</p>
+
+      <div style="margin:10px 0 4px; padding:10px; border-radius:10px; background:var(--paper-2); border:1px solid var(--line);">
+        <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--muted); letter-spacing:0.06em;">1-Click Demo Accounts</div>
+        <div class="demo-btns">
+          <button class="btn-sm btn-primary" onclick="demoLogin('admin@aathmiya.demo','archivist123')">🛡 Try Admin (Archivist)</button>
+          <button class="btn-sm btn-indigo" onclick="demoLogin('padma@aathmiya.demo','family123')">👩 Try Witness (Amma)</button>
+        </div>
+      </div>
+
+      <div class="tabs" style="margin-top:12px;">
+        <button class="tab-btn active" data-atab="login">Sign In</button>
+        <button class="tab-btn" data-atab="register">Create Family Profile</button>
+      </div>
+
+      <div id="atab-login">
+        <label>Email</label>
+        <input id="login-email" type="text" placeholder="you@family.com" />
+        <label>Password</label>
+        <input id="login-password" type="password" placeholder="••••••" style="width:100%; border:1px solid var(--line); border-radius:9px; padding:9px 11px;" />
+        <div style="margin-top:14px; display:flex; justify-content:flex-end;">
+          <button id="btn-login-submit" class="btn-primary">Sign In</button>
+        </div>
+      </div>
+
+      <div id="atab-register" class="hidden">
+        <div class="form-grid">
+          <div>
+            <label>Display Name</label>
+            <input id="reg-name" type="text" placeholder="e.g., Babai (Suresh)" />
+          </div>
+          <div>
+            <label>Telugu Label (optional)</label>
+            <input id="reg-telugu" type="text" placeholder="బాబాయి (సురేష్)" />
+          </div>
+          <div>
+            <label>Relation</label>
+            <input id="reg-relation" type="text" placeholder="e.g., Paternal Younger Uncle" value="Family Member" />
+          </div>
+          <div>
+            <label>Birth Year *(powers relative dates)*</label>
+            <input id="reg-birth" type="number" placeholder="e.g., 1972" style="width:100%; border:1px solid var(--line); border-radius:9px; padding:9px 11px;" />
+          </div>
+          <div>
+            <label>Email</label>
+            <input id="reg-email" type="text" placeholder="you@family.com" />
+          </div>
+          <div>
+            <label>Password (6+ chars)</label>
+            <input id="reg-password" type="password" placeholder="Create password" style="width:100%; border:1px solid var(--line); border-radius:9px; padding:9px 11px;" />
+          </div>
+        </div>
+        <label style="display:flex; align-items:center; gap:7px; font-weight:600; margin-top:10px; cursor:pointer;">
+          <input id="reg-consent" type="checkbox" checked /> Allow external AI processing (Sarvam API) for my testimonies
+        </label>
+        <div style="margin-top:14px; display:flex; justify-content:flex-end;">
+          <button id="btn-reg-submit" class="btn-indigo">Create Profile &amp; Join</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: User Profile -->
+  <div id="profile-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="card-head" style="margin-bottom:6px;">
+        <div>
+          <h3 class="serif" id="prof-heading">My Family Profile</h3>
+          <p class="card-sub" id="prof-sub">—</p>
+        </div>
+        <button class="btn-sm" onclick="closeModal('profile-modal')">✕</button>
+      </div>
+      <div class="stats-grid" id="prof-stats"></div>
+      <div class="form-grid">
+        <div>
+          <label>Display Name</label>
+          <input id="prof-name" type="text" />
+        </div>
+        <div>
+          <label>Telugu Label</label>
+          <input id="prof-telugu" type="text" />
+        </div>
+        <div>
+          <label>Relation</label>
+          <input id="prof-relation" type="text" />
+        </div>
+        <div>
+          <label>Birth Year (auto-calibrates Class anchors)</label>
+          <input id="prof-birth" type="number" style="width:100%; border:1px solid var(--line); border-radius:9px; padding:9px 11px;" />
+        </div>
+      </div>
+      <label>Short Family Bio / Memory Role</label>
+      <textarea id="prof-bio" style="min-height:60px;"></textarea>
+      <label style="display:flex; align-items:center; gap:7px; font-weight:600; margin-top:10px; cursor:pointer;">
+        <input id="prof-consent" type="checkbox" /> Allow external AI processing (Sarvam API) for my testimonies
+      </label>
+      <div style="margin-top:14px; display:flex; justify-content:space-between; gap:8px;">
+        <button id="btn-logout" style="color:var(--terracotta); border-color:#e4a993;">Sign Out</button>
+        <button id="btn-prof-save" class="btn-primary">Save Profile &amp; Recalibrate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Admin (Family Archivist) Console -->
+  <div id="admin-modal" class="modal-backdrop">
+    <div class="modal wide">
+      <div class="card-head" style="margin-bottom:6px;">
+        <div>
+          <h3 class="serif">Family Archivist — Admin Console</h3>
+          <p class="card-sub">Manage family contributor roles, review pending claims, and confirm Telugu alias matches.</p>
+        </div>
+        <button class="btn-sm" onclick="closeModal('admin-modal')">✕</button>
+      </div>
+      <div class="stats-grid" id="admin-summary"></div>
+      <h4 class="serif" style="margin:14px 0 8px;">Registered Family Members &amp; Roles</h4>
+      <div id="admin-members"></div>
+      <h4 class="serif" style="margin:16px 0 8px;">Pending Proposed Telugu Aliases</h4>
+      <div id="admin-aliases"></div>
+      <h4 class="serif" style="margin:16px 0 8px;">Pending Unverified Claims (Top 6)</h4>
+      <div id="admin-claims"></div>
+    </div>
+  </div>
+
+  <!-- Modal: AI-Scientist Evaluation Metrics -->
+  <div id="metrics-modal" class="modal-backdrop">
+    <div class="modal wide">
+      <div class="card-head" style="margin-bottom:6px;">
+        <div>
+          <h3 class="serif">Reproducible Technical Evaluation</h3>
+          <p class="card-sub">Live output from <code>GET /api/metrics</code> (<code>backend/evaluate.py</code>) — deterministic core modules, zero API credits required.</p>
+        </div>
+        <button class="btn-sm" onclick="closeModal('metrics-modal')">✕</button>
+      </div>
+      <div id="metrics-body">Loading benchmark report…</div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const state = {
+      dossier: null, speakers: [], interviews: [], audit: [], sarvam: null,
+      showTelugu: true, demoFollowup: null,
+      token: localStorage.getItem("aathmiya_token") || null,
+      user: null, stats: null,
+      guestMode: sessionStorage.getItem("aathmiya_guest") === "1",
+    };
+
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const openModal = (id) => document.getElementById(id).classList.add("open");
+    const closeModal = (id) => document.getElementById(id).classList.remove("open");
+
+    function toast(msg, ms = 3600) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), ms);
+    }
+
+    async function api(url, opts = {}) {
+      const headers = { ...(opts.headers || {}) };
+      if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
+      const res = await fetch(url, { ...opts, headers });
+      if (!res.ok) {
+        let msg = `HTTP ${res.status}`;
+        try { const j = await res.json(); msg = j.detail || msg; } catch (_) { msg = await res.text() || msg; }
+        throw new Error(msg);
+      }
+      return res.json();
+    }
+
+    async function restoreSession() {
+      if (!state.token) { state.user = null; state.stats = null; return; }
+      try {
+        const me = await api("/api/auth/me");
+        state.user = me.user;
+        state.stats = me.stats;
+      } catch (_) {
+        state.token = null;
+        state.user = null;
+        localStorage.removeItem("aathmiya_token");
+      }
+    }
+
+    function renderAuthBar() {
+      const bAuth = document.getElementById("btn-auth-open");
+      const bProf = document.getElementById("btn-profile-open");
+      const bAdmin = document.getElementById("btn-admin-open");
+      if (!state.user) {
+        bAuth.classList.remove("hidden");
+        bProf.classList.add("hidden");
+        bAdmin.classList.add("hidden");
+        return;
+      }
+      bAuth.classList.add("hidden");
+      bProf.classList.remove("hidden");
+      bProf.innerHTML = `👤 ${esc(state.user.display_name.split(" (")[0])} <span class="role-tag ${esc(state.user.role)}">${esc(state.user.role)}</span>`;
+      bAdmin.classList.toggle("hidden", state.user.role !== "admin");
+    }
+
+    async function loadAll() {
+      await restoreSession();
+      const [data, followup] = await Promise.all([
+        api("/api/dossier"),
+        api("/api/demo-followup").catch(() => null),
+      ]);
+      state.dossier = data.dossier;
+      state.speakers = data.speakers;
+      state.interviews = data.interviews;
+      state.audit = data.audit_log;
+      state.sarvam = data.sarvam;
+      state.demoFollowup = followup;
+      render();
+    }
+
+    function render() {
+      const d = state.dossier;
+      if (!d) return;
+
+      // Sarvam status pill
+      const pill = document.getElementById("sarvam-pill");
+      const live = state.sarvam?.live_api;
+      pill.innerHTML = `<span class="dot ${live ? "live" : ""}"></span><span>${live ? "Sarvam AI Live Connected" : "Hybrid Demo Mode (Add SARVAM_API_KEY for Live)"}</span>`;
+
+      // Hero
+      document.getElementById("event-title").textContent = d.title;
+      document.getElementById("event-title-te").textContent = d.title_te;
+      document.getElementById("event-summary").textContent = d.summary;
+      document.getElementById("kpi-score").textContent = d.evidence_score;
+      document.getElementById("kpi-corr").textContent = d.corroborated_count;
+      document.getElementById("kpi-disp").textContent = d.disputed_count;
+      document.getElementById("kpi-miss").textContent = d.missing_count;
+
+      // Window badge
+      const wb = document.getElementById("window-badge");
+      if (d.resolved_year_window) {
+        const [a, b] = d.resolved_year_window;
+        wb.textContent = a === b ? `Consensus Year: ${a}` : `Consensus Window: ${a}–${b}`;
+        wb.className = "badge " + (d.disputed_count > 0 && d.slots.find(s => s.slot === "move_year")?.status === "disputed" ? "disputed" : "corroborated");
+      }
+
+      renderTimeline(d);
+      renderSlots(d);
+      renderQuestions(d);
+      renderEntities(d);
+      renderWitnesses();
+      renderAudit();
+      renderAuthBar();
+      populateSpeakerDropdown();
+
+      // Update live Sarvam status on Welcome Gate too
+      const gs = document.getElementById("gate-sarvam-status");
+      if (gs) gs.textContent = live ? "🟢 Sarvam AI Live Connected" : "Hybrid Demo Mode Ready";
+
+      // Show Sarvam-India Welcome & Auth Gate on first visit when signed out
+      const gate = document.getElementById("auth-gate");
+      if (gate) {
+        clearTimeout(state._gateTimer);
+        if (state.user || state.guestMode) {
+          gate.classList.add("leaving");
+          state._gateTimer = setTimeout(() => gate.classList.add("hidden"), 320);
+        } else {
+          gate.classList.remove("hidden", "leaving");
+        }
+      }
+    }
+
+    function renderTimeline(d) {
+      const wrap = document.getElementById("timeline-svg-wrap");
+      const bars = d.timeline_bars || [];
+      const minY = 1984, maxY = 1989;
+      const W = 820, padL = 195, padR = 30, rowH = 44;
+      const H = Math.max(120, bars.length * rowH + 62);
+      const xOf = (y) => padL + ((y - minY) / (maxY - minY)) * (W - padL - padR);
+
+      let consensusSvg = "";
+      if (d.resolved_year_window) {
+        const [a, b] = d.resolved_year_window;
+        const x1 = xOf(a - 0.32), x2 = xOf(b + 0.32);
+        const moveStatus = d.slots.find(s => s.slot === "move_year")?.status;
+        const fill = moveStatus === "corroborated" ? "rgba(22,101,52,0.12)" : "rgba(30,58,138,0.09)";
+        const stroke = moveStatus === "corroborated" ? "#166534" : "#1e3a8a";
+        consensusSvg = `
+          <rect x="${x1}" y="22" width="${Math.max(24, x2 - x1)}" height="${H - 46}" rx="6" fill="${fill}" stroke="${stroke}" stroke-dasharray="4 3" />
+          <text x="${(x1 + x2) / 2}" y="14" text-anchor="middle" font-size="11" font-weight="700" fill="${stroke}">
+            ${a === b ? "Overlap: " + a : "Overlap: " + a + "–" + b}
+          </text>`;
+      }
+
+      let gridSvg = "";
+      for (let y = minY; y <= maxY; y++) {
+        const x = xOf(y);
+        gridSvg += `
+          <line x1="${x}" y1="24" x2="${x}" y2="${H - 28}" stroke="#e2d7c4" stroke-width="1" />
+          <text x="${x}" y="${H - 10}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5f6675">${y}</text>`;
+      }
+
+      let barsSvg = "";
+      bars.forEach((b, i) => {
+        const cy = 44 + i * rowH;
+        const [lo, hi] = b.year_range;
+        const x1 = xOf(lo - 0.22);
+        const x2 = xOf(hi + 0.22);
+        const dash = b.is_inferred ? `stroke-dasharray="5 3"` : "";
+        const fillOpacity = b.is_inferred ? 0.25 : 0.86;
+        const textColor = b.is_inferred ? b.speaker_color : "#fff";
+        barsSvg += `
+          <g>
+            <text x="${padL - 12}" y="${cy + 4}" text-anchor="end" font-size="12.5" font-weight="700" fill="#1e2430">${esc(b.speaker_name)}</text>
+            <text x="${padL - 12}" y="${cy + 18}" text-anchor="end" font-size="10.5" fill="#6b7280">${b.is_inferred ? "inferred anchor" : "direct year"} · ${b.start_time.toFixed(1)}s</text>
+            <rect x="${x1}" y="${cy - 13}" width="${Math.max(54, x2 - x1)}" height="26" rx="7"
+              fill="${b.speaker_color}" fill-opacity="${fillOpacity}" stroke="${b.speaker_color}" stroke-width="1.6" ${dash} />
+            <text x="${(x1 + Math.max(x1 + 54, x2)) / 2}" y="${cy + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="${textColor}">
+              ${esc(lo === hi ? String(lo) : `${lo}–${hi}`)}
+            </text>
+            <title>${esc(b.label)}\n${esc(b.derivation_note || "")}</title>
+          </g>`;
+      });
+
+      wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:960px; display:block;">${gridSvg}${consensusSvg}${barsSvg}</svg>`;
+
+      const ex = document.getElementById("timeline-explain");
+      const moveSlot = d.slots.find(s => s.slot === "move_year");
+      ex.textContent = d.year_resolution_explanation || "No timeline data yet.";
+      ex.className = "timeline-explain" + (moveSlot?.status === "corroborated" ? " ok" : "");
+    }
+
+    function renderSlots(d) {
+      const box = document.getElementById("slots-container");
+      box.innerHTML = d.slots.map((s) => {
+        const claimsHtml = s.claims.map((c) => `
+          <div class="claim-item">
+            <div class="claim-top">
+              <span class="speaker-tag"><span class="spk-dot" style="background:${esc(c.speaker_color || '#9a3412')}"></span>${esc(c.speaker_name)}</span>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <span class="badge ${esc(c.epistemic_status)}">${esc(c.epistemic_status)}</span>
+                ${c.human_verified ? `<span class="badge confirmed">✓ Human Verified</span>` : ""}
+              </div>
+            </div>
+            <div class="claim-val">${esc(c.value)}</div>
+            ${state.showTelugu ? `<div class="claim-quote telugu">“${esc(c.original_text)}”</div>` : ""}
+            <div class="claim-gloss">${esc(c.english_gloss)}</div>
+            ${c.derivation_note ? `<div class="derivation">⚡ ${esc(c.derivation_note)}</div>` : ""}
+            <div class="claim-meta">
+              <span class="audio-chip">🎧 ${esc(c.source_audio || "clip.wav")} · ${Number(c.start_time || 0).toFixed(1)}s–${Number(c.end_time || 0).toFixed(1)}s</span>
+              <button class="btn-sm" onclick="toggleVerify('${esc(c.claim_id)}', ${!c.human_verified})">
+                ${c.human_verified ? "Remove Verification" : "✓ Verify Evidence"}
+              </button>
+            </div>
+          </div>
+        `).join("");
+
+        return `
+          <div class="slot-card ${esc(s.status)}">
+            <div class="slot-head">
+              <span class="slot-title">${esc(s.label)}</span>
+              <span class="badge ${esc(s.status)}">${esc(s.status)}</span>
+            </div>
+            <p class="slot-summary">${esc(s.summary)}</p>
+            ${claimsHtml}
+          </div>`;
+      }).join("");
+    }
+
+    function renderQuestions(d) {
+      const box = document.getElementById("questions-container");
+      if (!d.next_questions.length) {
+        box.innerHTML = `<p class="card-sub">All major uncertainties resolved! Evidence audit complete.</p>`;
+        return;
+      }
+      box.innerHTML = d.next_questions.map((q, idx) => {
+        const isTop = idx === 0 && q.status === "open";
+        const pct = Math.round(q.priority_score * 100);
+        return `
+          <div class="q-card ${isTop ? "top" : ""} ${q.status === "answered" ? "answered" : ""}">
+            <div class="q-meta">
+              <span class="badge ${q.status === "answered" ? "confirmed" : "inferred"}">
+                ${q.status === "answered" ? "✓ Answered & Integrated" : `Info Gain: ${pct}% · Ask ${esc(q.recommended_witness_name)}`}
+              </span>
+              <span style="font-size:11px; color:var(--muted);">${esc(q.target_slot)}</span>
+            </div>
+            <div class="q-te telugu">${esc(q.question_te)}</div>
+            <p class="q-en">${esc(q.question_en)}</p>
+            <p class="q-why"><strong>Why this question:</strong> ${esc(q.uncertainty_reason)}</p>
+            ${q.status === "open" ? `
+              <div class="q-actions">
+                <button class="btn-sm" onclick="speakQuestionByIndex(${idx})">🔊 Speak Telugu (Bulbul)</button>
+                ${isTop && state.demoFollowup ? `<button class="btn-sm btn-primary" onclick="runDemoFollowup('${esc(q.question_id)}')">⚡ Simulate Witness Answer (Live Loop)</button>` : ""}
+              </div>
+              <div id="audio-slot-${idx}" style="margin-top:8px;"></div>
+            ` : ""}
+          </div>`;
+      }).join("");
+    }
+
+    function renderEntities(d) {
+      const box = document.getElementById("tab-entities");
+      if (!d.entity_links.length) {
+        box.innerHTML = `<p class="card-sub">No Telugu cultural/kinship entities extracted yet.</p>`;
+        return;
+      }
+      box.innerHTML = d.entity_links.map((el) => `
+        <div class="ent-item">
+          <div class="ent-head">
+            <span><span class="ent-surface telugu">${esc(el.surface_form)}</span> → <strong>${esc(el.canonical_name)}</strong></span>
+            <span class="badge ${esc(el.status)}">${esc(el.status)}</span>
+          </div>
+          <div class="ent-note">${esc(el.cultural_note)}</div>
+          <div class="claim-meta">
+            <span>${esc(el.canonical_type)} · Seen in: ${esc((el.source_speakers || []).join(", "))}</span>
+            <span style="display:flex; gap:5px;">
+              <button class="btn-sm" onclick="reviewEntity('${esc(el.link_id)}','confirmed')">Confirm</button>
+              <button class="btn-sm" onclick="reviewEntity('${esc(el.link_id)}','rejected')">Reject</button>
+            </span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderWitnesses() {
+      const box = document.getElementById("tab-witnesses");
+      box.innerHTML = state.interviews.map((iv) => `
+        <div class="ent-item">
+          <div class="ent-head">
+            <span class="speaker-tag"><span class="spk-dot" style="background:${esc(iv.color || '#9a3412')}"></span>${esc(iv.speaker_name)}</span>
+            <span class="audio-chip">${esc(iv.source_audio || "text")}</span>
+          </div>
+          <div style="font-size:12px; color:var(--muted); margin:3px 0;">${esc(iv.title)}</div>
+          <div class="claim-quote telugu">${esc(iv.transcript)}</div>
+          ${iv.translation_en ? `<div class="claim-gloss">${esc(iv.translation_en)}</div>` : ""}
+        </div>
+      `).join("");
+    }
+
+    function renderAudit() {
+      const box = document.getElementById("audit-container");
+      box.innerHTML = state.audit.slice(0, 12).map((a) => {
+        const role = a.actor_role || "system";
+        const actor = a.actor_name || "System";
+        return `
+        <div class="audit-row">
+          <div>
+            <span class="audit-act">${esc(a.action)}</span> · ${esc(a.detail)}
+            <div style="font-size:10.5px; color:var(--muted); margin-top:2px;">by <strong>${esc(actor)}</strong> <span class="role-tag ${esc(role)}">${esc(role)}</span></div>
+          </div>
+          <span style="color:var(--muted); white-space:nowrap;">${esc(a.target_id)}</span>
+        </div>`;
+      }).join("");
+    }
+
+    function populateSpeakerDropdown() {
+      const sel = document.getElementById("ingest-speaker");
+      sel.innerHTML = state.speakers.map(s => `<option value="${esc(s.speaker_id)}">${esc(s.display_name)} (${esc(s.relation)})</option>`).join("");
+    }
+
+    async function toggleVerify(claimId, val) {
+      await api(`/api/claims/${claimId}/verify`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ human_verified: val, human_note: val ? "Confirmed against source audio quote." : null }),
+      });
+      toast(val ? "Evidence marked Human Verified (+3 Audit Score)" : "Verification removed");
+      loadAll();
+    }
+
+    async function reviewEntity(linkId, status) {
+      await api(`/api/entity-links/${linkId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      toast(`Entity alias marked as ${status}.`);
+      loadAll();
+    }
+
+    function speakQuestionByIndex(idx) {
+      const q = state.dossier?.next_questions?.[idx];
+      if (!q) return;
+      speakTelugu(q.question_te, idx);
+    }
+
+    async function speakTelugu(text, idx = null) {
+      toast("Synthesizing Telugu question via Sarvam Bulbul…");
+      let fallbackNote = "";
+      try {
+        const res = await api("/api/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, language_code: "te-IN" }),
+        });
+        if (res.ok && res.audio_base64) {
+          const mime = res.mime_type || "audio/wav";
+          const src = `data:${mime};base64,${res.audio_base64}`;
+          const audio = new Audio(src);
+          if (idx !== null) {
+            const slot = document.getElementById(`audio-slot-${idx}`);
+            if (slot) slot.innerHTML = `<audio controls autoplay src="${src}" style="width:100%; height:34px;"></audio>`;
+          }
+          try {
+            await audio.play();
+            toast(`Playing Sarvam ${res.model || "Bulbul"} Telugu voice.`);
+          } catch (_) {
+            toast("Audio ready — click Play on the audio bar below.");
+          }
+          return;
+        }
+        fallbackNote = res.note || "";
+      } catch (err) {
+        fallbackNote = err.message || "";
+      }
+      // Clean browser fallback when Sarvam TTS returns an error or offline
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "te-IN";
+        window.speechSynthesis.speak(u);
+        toast(fallbackNote ? `Using browser voice (Sarvam note: ${fallbackNote.slice(0, 120)})` : "Playing via browser voice fallback.", 5500);
+      } else {
+        toast(fallbackNote || "Speech playback not supported in this browser.", 5500);
+      }
+    }
+
+    async function runDemoFollowup(questionId) {
+      if (!state.demoFollowup) return;
+      toast("Feeding Amma's follow-up testimony back into AATHMIYA…");
+      const res = await api("/api/answer-question", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          question_id: questionId,
+          speaker_id: state.demoFollowup.speaker_id,
+          transcript: state.demoFollowup.transcript,
+          translation_en: state.demoFollowup.translation_en,
+          language: "te-IN",
+        }),
+      });
+      toast(`Closed-loop update complete! Extracted ${res.claims_extracted} new claim(s) via ${res.extractor}. Watch the timeline & Evidence Score update!`, 5000);
+      loadAll();
+    }
+
+    // Event Listeners
+    document.getElementById("toggle-telugu").addEventListener("change", (e) => {
+      state.showTelugu = e.target.checked;
+      renderSlots(state.dossier);
+    });
+
+    document.getElementById("btn-reset").addEventListener("click", async () => {
+      try {
+        await api("/api/reset-demo", { method: "POST" });
+        toast("Demo reset to the 3 initial conflicting Telugu witness accounts.");
+        loadAll();
+      } catch (err) {
+        toast(err.message || "Reset failed.", 4500);
+      }
+    });
+
+    document.querySelectorAll("[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-tab]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const t = btn.dataset.tab;
+        document.getElementById("tab-entities").classList.toggle("hidden", t !== "entities");
+        document.getElementById("tab-witnesses").classList.toggle("hidden", t !== "witnesses");
+      });
+    });
+
+    document.querySelectorAll("[data-mtab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-mtab]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const t = btn.dataset.mtab;
+        document.getElementById("mtab-text").classList.toggle("hidden", t !== "text");
+        document.getElementById("mtab-audio").classList.toggle("hidden", t !== "audio");
+      });
+    });
+
+    const modal = document.getElementById("ingest-modal");
+    document.getElementById("btn-add-audio").addEventListener("click", () => modal.classList.add("open"));
+    document.getElementById("btn-close-modal").addEventListener("click", () => modal.classList.remove("open"));
+    modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+
+    document.getElementById("btn-submit-text").addEventListener("click", async () => {
+      const transcript = document.getElementById("ingest-transcript").value.trim();
+      if (!transcript) { toast("Please enter a testimony transcript first."); return; }
+      const res = await api("/api/interviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          speaker_id: document.getElementById("ingest-speaker").value,
+          title: document.getElementById("ingest-title").value.trim() || "New Testimony",
+          transcript,
+          translation_en: document.getElementById("ingest-english").value.trim() || null,
+          language: "te-IN",
+        }),
+      });
+      modal.classList.remove("open");
+      document.getElementById("ingest-transcript").value = "";
+      document.getElementById("ingest-english").value = "";
+      toast(`Ingested! ${res.claims_extracted} claim(s) extracted via ${res.extractor}.`);
+      loadAll();
+    });
+
+    document.getElementById("btn-submit-audio").addEventListener("click", async () => {
+      const fileInput = document.getElementById("ingest-file");
+      if (!fileInput.files.length) { toast("Please select an audio file first."); return; }
+      const fd = new FormData();
+      fd.append("file", fileInput.files[0]);
+      fd.append("speaker_id", document.getElementById("ingest-speaker").value);
+      fd.append("title", document.getElementById("ingest-title").value.trim() || "Uploaded Audio Testimony");
+      fd.append("mode", document.getElementById("ingest-mode").value);
+      fd.append("language_code", "te-IN");
+      toast("Sending audio to Sarvam Saaras v4…");
+      const res = await api("/api/transcribe-and-ingest", { method: "POST", body: fd });
+      if (!res.ok) {
+        toast(res.transcription?.error || "Add SARVAM_API_KEY in .env for live Saaras v4 transcription.", 5500);
+        return;
+      }
+      modal.classList.remove("open");
+      toast(`Transcribed with Saaras v4 & extracted ${res.claims_extracted} claim(s)!`);
+      loadAll();
+    });
+
+    // Auth, Profile & Admin helpers
+    async function demoLogin(email, password) {
+      try {
+        const res = await api("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
+        state.token = res.token;
+        state.user = res.user;
+        state.stats = res.stats;
+        localStorage.setItem("aathmiya_token", res.token);
+        closeModal("auth-modal");
+        toast(`Welcome, ${res.user.display_name} (${res.user.role})!`);
+        loadAll();
+      } catch (err) {
+        toast("Login failed: " + err.message, 4500);
+      }
+    }
+
+    function fillProfileModal() {
+      if (!state.user) return;
+      document.getElementById("prof-heading").textContent = state.user.display_name;
+      document.getElementById("prof-sub").textContent = `${state.user.email} · Role: ${state.user.role.toUpperCase()}`;
+      document.getElementById("prof-name").value = state.user.display_name || "";
+      document.getElementById("prof-telugu").value = state.user.telugu_label || "";
+      document.getElementById("prof-relation").value = state.user.relation || "";
+      document.getElementById("prof-birth").value = state.user.birth_year || "";
+      document.getElementById("prof-bio").value = state.user.bio || "";
+      document.getElementById("prof-consent").checked = Boolean(state.user.allow_ai_processing);
+      const st = state.stats || {};
+      document.getElementById("prof-stats").innerHTML = `
+        <div class="stat-box"><strong>${st.interviews_contributed ?? 0}</strong><span>Interviews</span></div>
+        <div class="stat-box"><strong>${st.claims_contributed ?? 0}</strong><span>Claims</span></div>
+        <div class="stat-box"><strong>${st.verifications_done ?? 0}</strong><span>Verified</span></div>
+        <div class="stat-box"><strong>${st.alias_reviews_done ?? 0}</strong><span>Aliases</span></div>`;
+    }
+
+    async function openAdminConsole() {
+      try {
+        const data = await api("/api/admin/overview");
+        document.getElementById("admin-summary").innerHTML = `
+          <div class="stat-box"><strong>${data.summary.total_members}</strong><span>Members</span></div>
+          <div class="stat-box"><strong>${data.summary.total_admins}</strong><span>Admins</span></div>
+          <div class="stat-box"><strong>${data.summary.pending_claims_count}</strong><span>Unverified Claims</span></div>
+          <div class="stat-box"><strong>${data.summary.pending_aliases_count}</strong><span>Proposed Aliases</span></div>`;
+
+        document.getElementById("admin-members").innerHTML = data.members.map((m) => {
+          const nextRole = m.role === "admin" ? "member" : "admin";
+          return `
+          <div class="ent-item" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div>
+              <strong>${esc(m.display_name)}</strong> <span class="role-tag ${esc(m.role)}">${esc(m.role)}</span>
+              <div style="font-size:11.5px; color:var(--muted);">${esc(m.email)} · ${esc(m.relation)} ${m.birth_year ? `· Born ${m.birth_year}` : ""} · AI Consent: ${m.allow_ai_processing ? "ON" : "OFF"}</div>
+            </div>
+            <button class="btn-sm" onclick="toggleMemberRole('${esc(m.user_id)}','${nextRole}')">
+              ${m.role === "admin" ? "Demote to Member" : "Make Admin"}
+            </button>
+          </div>`;
+        }).join("");
+
+        document.getElementById("admin-aliases").innerHTML = data.pending_aliases.length
+          ? data.pending_aliases.map((a) => `
+            <div class="ent-item" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div><span class="ent-surface telugu">${esc(a.surface_form)}</span> → <strong>${esc(a.canonical_name)}</strong></div>
+              <div style="display:flex; gap:5px;">
+                <button class="btn-sm" onclick="adminReviewAlias('${esc(a.link_id)}','confirmed')">Confirm</button>
+                <button class="btn-sm" onclick="adminReviewAlias('${esc(a.link_id)}','rejected')">Reject</button>
+              </div>
+            </div>`).join("")
+          : `<p class="card-sub">No pending alias links — all reviewed!</p>`;
+
+        document.getElementById("admin-claims").innerHTML = data.pending_claims.slice(0, 6).map((c) => `
+          <div class="ent-item" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div><strong>${esc(c.speaker_name)}</strong> · ${esc(c.slot)}: <em>${esc(c.value)}</em></div>
+            <button class="btn-sm btn-primary" onclick="adminVerifyClaim('${esc(c.claim_id)}')">✓ Verify</button>
+          </div>`).join("") || `<p class="card-sub">All claims verified!</p>`;
+
+        openModal("admin-modal");
+      } catch (err) {
+        toast("Admin console error: " + err.message, 4500);
+      }
+    }
+
+    async function toggleMemberRole(userId, newRole) {
+      try {
+        await api(`/api/admin/users/${userId}/role`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ role: newRole }),
+        });
+        toast(`Role updated to ${newRole}.`);
+        openAdminConsole();
+        loadAll();
+      } catch (err) {
+        toast(err.message, 4000);
+      }
+    }
+
+    async function adminReviewAlias(linkId, status) {
+      await api(`/api/entity-links/${linkId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      toast(`Alias marked ${status}.`);
+      openAdminConsole();
+      loadAll();
+    }
+
+    async function adminVerifyClaim(claimId) {
+      await api(`/api/claims/${claimId}/verify`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ human_verified: true, human_note: "Verified in Admin Archivist Console." }),
+      });
+      toast("Claim verified (+3 Audit Score)!");
+      openAdminConsole();
+      loadAll();
+    }
+
+    document.getElementById("btn-auth-open").addEventListener("click", () => {
+      state.guestMode = false;
+      sessionStorage.removeItem("aathmiya_guest");
+      clearTimeout(state._gateTimer);
+      const gate = document.getElementById("auth-gate");
+      if (gate) {
+        gate.classList.remove("hidden", "leaving");
+        switchGateTab("login");
+      } else {
+        openModal("auth-modal");
+      }
+    });
+    document.getElementById("btn-profile-open").addEventListener("click", () => { fillProfileModal(); openModal("profile-modal"); });
+    document.getElementById("btn-admin-open").addEventListener("click", openAdminConsole);
+
+    async function openMetricsModal() {
+      openModal("metrics-modal");
+      const box = document.getElementById("metrics-body");
+      try {
+        const r = await api("/api/metrics");
+        box.innerHTML = `
+          <div class="stats-grid" style="margin-bottom:14px;">
+            <div class="stat-box"><strong style="color:#046a38;">${r.temporal_anchor_accuracy.score_pct}%</strong><span>Temporal (${r.temporal_anchor_accuracy.passed}/${r.temporal_anchor_accuracy.total})</span></div>
+            <div class="stat-box"><strong style="color:#046a38;">${r.place_alias_accuracy.score_pct}%</strong><span>Place Alias (${r.place_alias_accuracy.passed}/${r.place_alias_accuracy.total})</span></div>
+            <div class="stat-box"><strong style="color:#046a38;">${r.kinship_cultural_recall.score_pct}%</strong><span>Kinship Recall (${r.kinship_cultural_recall.found}/${r.kinship_cultural_recall.expected})</span></div>
+            <div class="stat-box"><strong style="color:#0a174a;">${r.disagreement_preservation.silent_overwrite_rate_pct}%</strong><span>Silent Overwrite</span></div>
+          </div>
+          <div class="ent-item">
+            <strong>Disagreement Preservation Check</strong>
+            <div class="ent-note">Minority witness retained: <strong>${r.disagreement_preservation.minority_witness_retained ? "YES" : "NO"}</strong> · Consensus overlap detected: <strong>${r.disagreement_preservation.consensus_overlap_detected ? "YES" : "NO"}</strong></div>
+          </div>
+          <div class="ent-item">
+            <strong>Closed-Loop Re-Investigation Lift (Baseline Scenario E001)</strong>
+            <div class="ent-note">Evidence Score: <strong>${r.closed_loop_demo_lift.baseline_evidence_score} → ${r.closed_loop_demo_lift.post_followup_evidence_score}</strong> · Missing Gaps: <strong>${r.closed_loop_demo_lift.missing_gaps_before} → ${r.closed_loop_demo_lift.missing_gaps_after}</strong></div>
+          </div>
+          <div class="ent-item" style="background:#f0fdf4; border-color:#a9d5b6;">
+            <strong>Key Linguistic Finding (Telugu Agglutination)</strong>
+            <div class="ent-note">Python's standard <code>\\b</code> word-boundary regex fails on Telugu year suffixes like <code>1985లో</code> because Unicode Telugu characters count as <code>\\w</code>. Replacing it with ASCII digit boundaries <code>(?&lt;!\\d)...(?!\\d)</code> raised Temporal Anchor Accuracy from <strong>75.0% → 100.0%</strong>.</div>
+          </div>
+          <p class="card-sub" style="margin-top:8px;">Reproduce via terminal: <code>python backend/evaluate.py</code></p>`;
+      } catch (err) {
+        box.innerHTML = `<div class="gate-error">Failed to load metrics: ${esc(err.message)}</div>`;
+      }
+    }
+
+    ["auth-modal", "profile-modal", "admin-modal", "metrics-modal"].forEach((id) => {
+      document.getElementById(id).addEventListener("click", (e) => { if (e.target.id === id) closeModal(id); });
+    });
+
+    document.querySelectorAll("[data-atab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-atab]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const t = btn.dataset.atab;
+        document.getElementById("atab-login").classList.toggle("hidden", t !== "login");
+        document.getElementById("atab-register").classList.toggle("hidden", t !== "register");
+      });
+    });
+
+    document.getElementById("btn-login-submit").addEventListener("click", () => {
+      demoLogin(document.getElementById("login-email").value.trim(), document.getElementById("login-password").value);
+    });
+
+    document.getElementById("btn-reg-submit").addEventListener("click", async () => {
+      try {
+        const birthRaw = document.getElementById("reg-birth").value.trim();
+        const res = await api("/api/auth/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            display_name: document.getElementById("reg-name").value.trim(),
+            telugu_label: document.getElementById("reg-telugu").value.trim(),
+            relation: document.getElementById("reg-relation").value.trim() || "Family Member",
+            birth_year: birthRaw ? Number(birthRaw) : null,
+            email: document.getElementById("reg-email").value.trim(),
+            password: document.getElementById("reg-password").value,
+            allow_ai_processing: document.getElementById("reg-consent").checked,
+          }),
+        });
+        state.token = res.token;
+        state.user = res.user;
+        state.stats = res.stats;
+        localStorage.setItem("aathmiya_token", res.token);
+        closeModal("auth-modal");
+        toast(`Account created! Welcome, ${res.user.display_name}.`);
+        loadAll();
+      } catch (err) {
+        toast("Sign up failed: " + err.message, 4500);
+      }
+    });
+
+    document.getElementById("btn-prof-save").addEventListener("click", async () => {
+      try {
+        const birthRaw = document.getElementById("prof-birth").value.trim();
+        const res = await api("/api/auth/profile", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            display_name: document.getElementById("prof-name").value.trim(),
+            telugu_label: document.getElementById("prof-telugu").value.trim(),
+            relation: document.getElementById("prof-relation").value.trim(),
+            birth_year: birthRaw ? Number(birthRaw) : null,
+            bio: document.getElementById("prof-bio").value.trim(),
+            allow_ai_processing: document.getElementById("prof-consent").checked,
+          }),
+        });
+        state.user = res.user;
+        state.stats = res.stats;
+        closeModal("profile-modal");
+        toast("Profile saved & Temporal Anchor Algebra recalibrated!");
+        loadAll();
+      } catch (err) {
+        toast("Save failed: " + err.message, 4500);
+      }
+    });
+
+    // Render precision 24-spoke Ashoka Chakra geometry dynamically
+    (function buildAshokaChakra() {
+      const g = document.getElementById("chakra-spokes");
+      if (!g) return;
+      const NS = "http://www.w3.org/2000/svg";
+      for (let i = 0; i < 24; i++) {
+        const ang = (i * 15 * Math.PI) / 180;
+        const x1 = 100 + Math.cos(ang) * 14;
+        const y1 = 100 + Math.sin(ang) * 14;
+        const x2 = 100 + Math.cos(ang) * 82;
+        const y2 = 100 + Math.sin(ang) * 82;
+        const line = document.createElementNS(NS, "line");
+        line.setAttribute("x1", x1.toFixed(1));
+        line.setAttribute("y1", y1.toFixed(1));
+        line.setAttribute("x2", x2.toFixed(1));
+        line.setAttribute("y2", y2.toFixed(1));
+        g.appendChild(line);
+
+        const dotAng = ((i * 15 + 7.5) * Math.PI) / 180;
+        const c = document.createElementNS(NS, "circle");
+        c.setAttribute("cx", (100 + Math.cos(dotAng) * 81).toFixed(1));
+        c.setAttribute("cy", (100 + Math.sin(dotAng) * 81).toFixed(1));
+        c.setAttribute("r", "2.1");
+        c.setAttribute("fill", "#bfdbfe");
+        g.appendChild(c);
+      }
+    })();
+
+    // ── Welcome Gate Helpers ─────────────────────────────────────────────────
+    function switchGateTab(tab) {
+      const isLogin = tab === "login";
+      document.getElementById("gtab-btn-login").classList.toggle("active", isLogin);
+      document.getElementById("gtab-btn-register").classList.toggle("active", !isLogin);
+      document.getElementById("gtab-login").classList.toggle("hidden", !isLogin);
+      document.getElementById("gtab-register").classList.toggle("hidden", isLogin);
+      document.getElementById("gate-form-title").textContent = isLogin ? "Welcome Back" : "Join Your Family Archive";
+      document.getElementById("gate-form-sub").textContent = isLogin
+        ? "Sign in to verify claims, record memories, or manage your family archive."
+        : "Your birth year calibrates relative memories like 'Class 4' automatically.";
+      showGateError("");
+    }
+
+    function showGateError(msg) {
+      const el = document.getElementById("gate-error");
+      if (!msg) { el.classList.add("hidden"); el.textContent = ""; return; }
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    function togglePwd(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      const isPwd = inp.type === "password";
+      inp.type = isPwd ? "text" : "password";
+      btn.textContent = isPwd ? "Hide" : "Show";
+    }
+
+    async function gateLoginSubmit() {
+      showGateError("");
+      const email = document.getElementById("gate-login-email").value.trim();
+      const password = document.getElementById("gate-login-pwd").value;
+      if (!email || !password) { showGateError("Please enter both email and password."); return; }
+      try {
+        const res = await api("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
+        state.token = res.token;
+        state.user = res.user;
+        state.stats = res.stats;
+        state.guestMode = false;
+        sessionStorage.removeItem("aathmiya_guest");
+        localStorage.setItem("aathmiya_token", res.token);
+        toast(`Namaskaram, ${res.user.display_name}!`);
+        loadAll();
+      } catch (err) {
+        showGateError(err.message);
+      }
+    }
+
+    async function gateDemoEnter(email, password) {
+      document.getElementById("gate-login-email").value = email;
+      document.getElementById("gate-login-pwd").value = password;
+      await gateLoginSubmit();
+    }
+
+    async function gateRegisterSubmit() {
+      showGateError("");
+      const display_name = document.getElementById("gate-reg-name").value.trim();
+      const email = document.getElementById("gate-reg-email").value.trim();
+      const password = document.getElementById("gate-reg-pwd").value;
+      const birthRaw = document.getElementById("gate-reg-birth").value.trim();
+      if (!display_name || !email || !password) { showGateError("Please fill in your name, email, and password."); return; }
+      try {
+        const res = await api("/api/auth/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            display_name,
+            telugu_label: document.getElementById("gate-reg-telugu").value.trim(),
+            relation: document.getElementById("gate-reg-relation").value.trim() || "Family Member",
+            birth_year: birthRaw ? Number(birthRaw) : null,
+            email,
+            password,
+            allow_ai_processing: document.getElementById("gate-reg-consent").checked,
+          }),
+        });
+        state.token = res.token;
+        state.user = res.user;
+        state.stats = res.stats;
+        state.guestMode = false;
+        sessionStorage.removeItem("aathmiya_guest");
+        localStorage.setItem("aathmiya_token", res.token);
+        toast(`Welcome to AATHMIYA, ${res.user.display_name}!`);
+        loadAll();
+      } catch (err) {
+        showGateError(err.message);
+      }
+    }
+
+    function enterAsGuest() {
+      state.guestMode = true;
+      sessionStorage.setItem("aathmiya_guest", "1");
+      clearTimeout(state._gateTimer);
+      const gate = document.getElementById("auth-gate");
+      gate.classList.add("leaving");
+      state._gateTimer = setTimeout(() => gate.classList.add("hidden"), 320);
+      toast("Exploring in Guest Preview — click 'Sign In / Join' anytime for full roles!");
+    }
+
+    document.getElementById("gate-login-pwd").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") gateLoginSubmit();
+    });
+    document.getElementById("gate-reg-pwd").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") gateRegisterSubmit();
+    });
+
+    document.getElementById("btn-logout").addEventListener("click", async () => {
+      try { await api("/api/auth/logout", { method: "POST" }); } catch (_) {}
+      state.token = null;
+      state.user = null;
+      state.stats = null;
+      state.guestMode = false;
+      sessionStorage.removeItem("aathmiya_guest");
+      localStorage.removeItem("aathmiya_token");
+      closeModal("profile-modal");
+      const gate = document.getElementById("auth-gate");
+      gate.classList.remove("hidden", "leaving");
+      toast("Signed out safely.");
+      loadAll();
+    });
+
+    loadAll().catch((err) => {
+      toast("Failed to connect to AATHMIYA backend: " + err.message, 6000);
+    });
+  </script>
+</body>
+</html>

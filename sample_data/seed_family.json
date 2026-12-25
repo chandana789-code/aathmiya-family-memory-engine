@@ -1,0 +1,113 @@
+{
+  "speakers": [
+    {
+      "speaker_id": "grandmother",
+      "display_name": "Ammamma (Lakshmi)",
+      "telugu_label": "అమ్మమ్మ (లక్ష్మి)",
+      "relation": "Maternal Grandmother",
+      "birth_year": 1945,
+      "role_note": "Primary elder witness; uses historical Telugu place names like 'Bezawada' and nickname 'Subbulu'.",
+      "color": "#9a3412"
+    },
+    {
+      "speaker_id": "uncle",
+      "display_name": "Pedda Mamayya (Ramesh)",
+      "telugu_label": "పెద్ద మామయ్య (రమేష్)",
+      "relation": "Maternal Uncle",
+      "birth_year": 1966,
+      "role_note": "Handled household logistics and moving documents during the relocation.",
+      "color": "#1e3a8a"
+    },
+    {
+      "speaker_id": "mother",
+      "display_name": "Amma (Padma)",
+      "telugu_label": "అమ్మ (పద్మ)",
+      "relation": "Mother",
+      "birth_year": 1977,
+      "role_note": "Remembers events through childhood school grades rather than calendar years.",
+      "color": "#166534"
+    }
+  ],
+  "interviews": [
+    {
+      "interview_id": "IV-001",
+      "speaker_id": "grandmother",
+      "title": "Ammamma's Sunday Veranda Recollection",
+      "language": "te-IN",
+      "source_audio": "ammamma_relocation_01.wav",
+      "transcript": "మేము 1985లో గుంటూరు దగ్గరి ఊరు వదిలి బెజవాడకు వచ్చాం. అప్పుడు పెద్ద మామయ్య సుబ్బులు గారితో కలిసి ఇల్లు చూసాడు. కనకదుర్గ అమ్మవారి గుడికి దగ్గరలో ఉండేవాళ్లం.",
+      "translation_en": "We left the village near Guntur and moved to Bezawada in 1985. At that time Pedda Mamayya looked at a house together with Subbulu garu. We lived near Kanaka Durga Ammavari temple.",
+      "segments": [
+        {
+          "start_time": 11.4,
+          "end_time": 17.8,
+          "text": "మేము 1985లో గుంటూరు దగ్గరి ఊరు వదిలి బెజవాడకు వచ్చాం.",
+          "language": "te-IN",
+          "translation_en": "We left the village near Guntur and moved to Bezawada in 1985."
+        },
+        {
+          "start_time": 18.2,
+          "end_time": 26.5,
+          "text": "అప్పుడు పెద్ద మామయ్య సుబ్బులు గారితో కలిసి ఇల్లు చూసాడు. కనకదుర్గ అమ్మవారి గుడికి దగ్గరలో ఉండేవాళ్లం.",
+          "language": "te-IN",
+          "translation_en": "At that time Pedda Mamayya looked at a house together with Subbulu garu. We lived near Kanaka Durga Ammavari temple."
+        }
+      ]
+    },
+    {
+      "interview_id": "IV-002",
+      "speaker_id": "uncle",
+      "title": "Pedda Mamayya's Phone Interview",
+      "language": "te-IN",
+      "source_audio": "mamayya_relocation_02.wav",
+      "transcript": "కాదు, నాకు బాగా గుర్తు — మేము 1987లో విజయవాడకు షిఫ్ట్ అయ్యాం. గుంటూరు నుంచి లారీలో సామాన్లు తెచ్చాం. సుబ్బారావు గారు మాకు దారి చూపించారు. అది సంక్రాంతి పండుగ అయిపోయిన వెంటనే.",
+      "translation_en": "No, I remember clearly — we shifted to Vijayawada in 1987. We brought the luggage in a lorry from Guntur. Subbarao garu helped guide us. It was right after Sankranti festival.",
+      "segments": [
+        {
+          "start_time": 6.2,
+          "end_time": 13.0,
+          "text": "కాదు, నాకు బాగా గుర్తు — మేము 1987లో విజయవాడకు షిఫ్ట్ అయ్యాం.",
+          "language": "te-IN",
+          "translation_en": "No, I remember clearly — we shifted to Vijayawada in 1987."
+        },
+        {
+          "start_time": 13.5,
+          "end_time": 22.4,
+          "text": "గుంటూరు నుంచి లారీలో సామాన్లు తెచ్చాం. సుబ్బారావు గారు మాకు దారి చూపించారు. అది సంక్రాంతి పండుగ అయిపోయిన వెంటనే.",
+          "language": "te-IN",
+          "translation_en": "We brought the luggage in a lorry from Guntur. Subbarao garu helped guide us. It was right after Sankranti festival."
+        }
+      ]
+    },
+    {
+      "interview_id": "IV-003",
+      "speaker_id": "mother",
+      "title": "Amma's Kitchen Memory Note",
+      "language": "te-IN",
+      "source_audio": "amma_relocation_03.wav",
+      "transcript": "నాకు కరెక్ట్ సంవత్సరం గుర్తులేదు కానీ, విజయవాడకు మారినప్పుడు నేను నాలుగో తరగతి చదువుతున్నాను. కొత్త బడిలో చేరాక అమ్మమ్మ ఇంకా కంచికచర్ల నుంచి గుంటూరు మీదుగా వచ్చింది అని చెప్పింది.",
+      "translation_en": "I don't remember the exact year, but when we moved to Vijayawada I was studying in Class 4. After I joined the new school, Ammamma said we had come via Guntur from Kanchikacherla.",
+      "segments": [
+        {
+          "start_time": 8.0,
+          "end_time": 15.2,
+          "text": "నాకు కరెక్ట్ సంవత్సరం గుర్తులేదు కానీ, విజయవాడకు మారినప్పుడు నేను నాలుగో తరగతి చదువుతున్నాను.",
+          "language": "te-IN",
+          "translation_en": "I don't remember the exact year, but when we moved to Vijayawada I was studying in Class 4."
+        },
+        {
+          "start_time": 15.8,
+          "end_time": 24.1,
+          "text": "కొత్త బడిలో చేరాక అమ్మమ్మ ఇంకా కంచికచర్ల నుంచి గుంటూరు మీదుగా వచ్చింది అని చెప్పింది.",
+          "language": "te-IN",
+          "translation_en": "After I joined the new school, Ammamma said we had come via Guntur from Kanchikacherla."
+        }
+      ]
+    }
+  ],
+  "demo_followup_answer": {
+    "speaker_id": "mother",
+    "transcript": "అవును! ఇప్పుడు స్పష్టంగా గుర్తొచ్చింది — 1986 గోదావరి వరదలు వచ్చిన తర్వాత, నాలుగో తరగతి సగంలో ఉండగా మనం విజయవాడకు వచ్చాం. మా నాన్నకు రైల్వే ఉద్యోగం బదిలీ అవ్వడంతో పాటు, కౌలు పొలంలో వరదల వల్ల నష్టం వచ్చింది.",
+    "translation_en": "Yes! I remember clearly now — we moved to Vijayawada AFTER the 1986 Godavari floods, halfway through my Class 4. Along with Father's railway job transfer, there was also crop loss on the leased farm due to the floods."
+  }
+}

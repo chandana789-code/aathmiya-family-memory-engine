@@ -1,0 +1,611 @@
+"""AATHMIYA — FastAPI Backend Server.
+
+Multilingual, evidence-grounded cross-witness family-history reconstruction
+engine powered by Sarvam AI (Saaras v4, Sarvam-105B, Mayura/Translate, Bulbul v4 Flash).
+"""
+from __future__ import annotations
+
+import json
+import uuid
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from dotenv import load_dotenv
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from auth import (
+    _extract_bearer,
+    generate_token,
+    get_optional_user,
+    hash_password,
+    public_user,
+    require_admin,
+    require_user,
+    verify_password,
+)
+from claim_extractor import extract_claims
+from database import (
+    clear_all_data,
+    count_users,
+    create_session,
+    create_user,
+    delete_session,
+    get_audit_log,
+    get_speaker,
+    get_user_by_email,
+    get_user_by_id,
+    get_user_stats,
+    init_db,
+    insert_claims,
+    insert_interview,
+    list_claims,
+    list_entity_links,
+    list_interviews,
+    list_speakers,
+    list_users,
+    log_audit,
+    mark_question_answered,
+    update_entity_link_status,
+    update_user_profile,
+    update_user_role,
+    upsert_entity_link,
+    upsert_speaker,
+    verify_claim,
+)
+from event_reconciler import EVENT_ID, reconcile_event
+from evaluate import run_evaluation
+from kinship_lexicon import extract_entity_mentions
+from models import (
+    InterviewCreate,
+    LoginRequest,
+    ProfileUpdateRequest,
+    QuickAnswerRequest,
+    RegisterRequest,
+    ReviewEntityLinkRequest,
+    RoleUpdateRequest,
+    TTSRequest,
+    TranslateRequest,
+    VerifyClaimRequest,
+)
+from sarvam_service import sarvam_service
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(ROOT_DIR / ".env")
+load_dotenv(Path(__file__).resolve().parent / ".env")
+
+FRONTEND_DIR = ROOT_DIR / "frontend"
+SAMPLE_DATA_PATH = ROOT_DIR / "sample_data" / "seed_family.json"
+UPLOAD_DIR = Path(__file__).resolve().parent / "uploads"
+UPLOAD_DIR.mkdir(exist_ok=True)
+
+app = FastAPI(
+    title="AATHMIYA API",
+    description="Cross-witness multilingual family memory intelligence engine powered by Sarvam AI.",
+    version="1.0.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+def _actor(user: Optional[Dict[str, Any]]) -> tuple[str, str]:
+    if user:
+        return user["display_name"], user.get("role", "member")
+    return "Guest Demo", "guest"
+
+
+def _ingest_interview_pipeline(
+    interview_id: str,
+    speaker_id: str,
+    title: str,
+    transcript: str,
+    language: str = "te-IN",
+    translation_en: str | None = None,
+    source_audio: str | None = None,
+    segments: List[Dict[str, Any]] | None = None,
+    actor_name: str = "System",
+    actor_role: str = "system",
+) -> Dict[str, Any]:
+    speaker = get_speaker(speaker_id)
+    if not speaker:
+        raise HTTPException(status_code=404, detail=f"Unknown speaker_id: {speaker_id}")
+
+    insert_interview({
+        "interview_id": interview_id,
+        "speaker_id": speaker_id,
+        "title": title,
+        "language": language,
+        "transcript": transcript,
+        "translation_en": translation_en,
+        "source_audio": source_audio,
+        "segments": segments or [],
+    })
+
+    # Extract structured atomic claims (Sarvam-105B or local fallback)
+    extraction = extract_claims(
+        transcript=transcript,
+        speaker=speaker,
+        interview_id=interview_id,
+        source_audio=source_audio,
+        language=language,
+        translation_en=translation_en,
+        segments=segments,
+    )
+    insert_claims(extraction["claims"])
+
+    # Discover Telugu kinship terms, place aliases, and cultural anchors
+    combined_text = f"{transcript}\n{translation_en or ''}"
+    mentions = extract_entity_mentions(combined_text, speaker["display_name"])
+    for m in mentions:
+        upsert_entity_link({
+            "link_id": f"EL-{uuid.uuid4().hex[:6].upper()}",
+            "canonical_name": m["canonical_name"],
+            "canonical_type": m["canonical_type"],
+            "surface_form": m["surface_form"],
+            "transliteration": m["transliteration"],
+            "english_meaning": m["english_meaning"],
+            "cultural_note": m["cultural_note"],
+            "source_speakers": [m["source_speaker"]],
+            "confidence": m["confidence"],
+            "status": "confirmed" if m["canonical_type"] == "place" and m["confidence"] >= 0.9 else "proposed",
+        })
+
+    log_audit(
+        "INGEST_INTERVIEW",
+        interview_id,
+        f"{speaker['display_name']}: extracted {len(extraction['claims'])} claim(s) via {extraction['extractor']}.",
+        actor_name=actor_name,
+        actor_role=actor_role,
+    )
+    dossier = reconcile_event(EVENT_ID)
+    return {
+        "interview_id": interview_id,
+        "extractor": extraction["extractor"],
+        "claims_extracted": len(extraction["claims"]),
+        "entities_detected": len(mentions),
+        "dossier": dossier,
+    }
+
+
+def seed_database_if_empty(force: bool = False) -> bool:
+    if not force and list_speakers():
+        return False
+    if force:
+        clear_all_data()
+    if not SAMPLE_DATA_PATH.exists():
+        return False
+    data = json.loads(SAMPLE_DATA_PATH.read_text(encoding="utf-8"))
+    for spk in data.get("speakers", []):
+        upsert_speaker(spk)
+    for iv in data.get("interviews", []):
+        _ingest_interview_pipeline(
+            interview_id=iv["interview_id"],
+            speaker_id=iv["speaker_id"],
+            title=iv["title"],
+            transcript=iv["transcript"],
+            language=iv.get("language", "te-IN"),
+            translation_en=iv.get("translation_en"),
+            source_audio=iv.get("source_audio"),
+            segments=iv.get("segments", []),
+        )
+    log_audit("SEED_DEMO", EVENT_ID, "Loaded 3 Telugu witness interviews for live AATHMIYA demo.")
+    return True
+
+
+def seed_demo_users_if_empty() -> None:
+    if count_users() > 0:
+        return
+    # Pre-seeded demo accounts (clearly labelled in UI for zero-friction hackathon judging)
+    create_user({
+        "user_id": "U-ADMIN",
+        "email": "admin@aathmiya.demo",
+        "password_hash": hash_password("archivist123"),
+        "display_name": "Chandana (Family Archivist)",
+        "telugu_label": "చందన (కుటుంబ ఆర్కివిస్ట్)",
+        "relation": "Family Archivist",
+        "birth_year": 2003,
+        "role": "admin",
+        "bio": "Maintains evidence integrity, reviews Telugu alias links, and manages family contributor access.",
+        "allow_ai_processing": True,
+        "linked_speaker_id": None,
+    })
+    create_user({
+        "user_id": "U-PADMA",
+        "email": "padma@aathmiya.demo",
+        "password_hash": hash_password("family123"),
+        "display_name": "Amma (Padma)",
+        "telugu_label": "అమ్మ (పద్మ)",
+        "relation": "Mother",
+        "birth_year": 1977,
+        "role": "member",
+        "bio": "Remembers events through childhood school grades rather than exact calendar years.",
+        "allow_ai_processing": True,
+        "linked_speaker_id": "mother",
+    })
+
+
+@app.on_event("startup")
+def on_startup() -> None:
+    init_db()
+    seed_database_if_empty(force=False)
+    seed_demo_users_if_empty()
+
+
+# ── Static Frontend ───────────────────────────────────────────────────────────
+@app.get("/")
+def serve_home():
+    index_path = FRONTEND_DIR / "index.html"
+    if not index_path.exists():
+        return JSONResponse({"message": "AATHMIYA API running", "docs": "/docs"})
+    return FileResponse(
+        index_path,
+        headers={"Cache-Control": "no-store, max-age=0"},
+    )
+
+
+# ── Status & Demo Management ──────────────────────────────────────────────────
+@app.get("/api/health")
+def health():
+    return {
+        "app": "AATHMIYA",
+        "tagline": "One family's memories. Many perspectives. A history grounded in evidence.",
+        "sarvam": sarvam_service.status(),
+        "speaker_count": len(list_speakers()),
+        "interview_count": len(list_interviews()),
+    }
+
+
+@app.get("/api/metrics")
+def get_evaluation_metrics():
+    """Live reproducible evaluation metrics for AI scientists & reviewers."""
+    return run_evaluation()
+
+
+@app.post("/api/reset-demo")
+def reset_demo(user: Optional[Dict[str, Any]] = Depends(get_optional_user)):
+    # Signed-in non-admins cannot wipe the family archive; admins & guest demo judges can.
+    if user and user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Only a Family Archivist (admin) can reset the archive.")
+    seed_database_if_empty(force=True)
+    seed_demo_users_if_empty()
+    name, role = _actor(user)
+    log_audit("RESET_DEMO", EVENT_ID, "Archive reset to 3 baseline Telugu witness testimonies.", name, role)
+    return {"ok": True, "dossier": reconcile_event(EVENT_ID)}
+
+
+@app.get("/api/demo-followup")
+def get_demo_followup():
+    data = json.loads(SAMPLE_DATA_PATH.read_text(encoding="utf-8"))
+    return data.get("demo_followup_answer", {})
+
+
+# ── Core Dossier & Witnesses ──────────────────────────────────────────────────
+@app.get("/api/dossier")
+def get_dossier():
+    return {
+        "dossier": reconcile_event(EVENT_ID),
+        "speakers": list_speakers(),
+        "interviews": list_interviews(),
+        "audit_log": get_audit_log(20),
+        "sarvam": sarvam_service.status(),
+    }
+
+
+@app.post("/api/interviews")
+def add_text_interview(
+    payload: InterviewCreate,
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
+    iv_id = f"IV-{uuid.uuid4().hex[:5].upper()}"
+    name, role = _actor(user)
+    return _ingest_interview_pipeline(
+        interview_id=iv_id,
+        speaker_id=payload.speaker_id,
+        title=payload.title,
+        transcript=payload.transcript,
+        language=payload.language,
+        translation_en=payload.translation_en,
+        source_audio=payload.source_audio,
+        segments=[s.model_dump() for s in payload.segments],
+        actor_name=name,
+        actor_role=role,
+    )
+
+
+@app.post("/api/answer-question")
+def submit_followup_answer(
+    payload: QuickAnswerRequest,
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
+    """Closed-loop re-investigation: new witness answer feeds directly back into the dossier!"""
+    iv_id = f"IV-{uuid.uuid4().hex[:5].upper()}"
+    mark_question_answered(payload.question_id)
+    speaker = get_speaker(payload.speaker_id)
+    title = f"Follow-up Answer ({speaker['display_name'] if speaker else payload.speaker_id})"
+    translation = payload.translation_en
+    allow_ai = True if not user else user.get("allow_ai_processing", True)
+    if not translation and payload.language.startswith("te") and sarvam_service.is_live and allow_ai:
+        tr = sarvam_service.translate(payload.transcript, payload.language, "en-IN", mode="conversational")
+        if tr.get("ok"):
+            translation = tr["translated_text"]
+
+    name, role = _actor(user)
+    result = _ingest_interview_pipeline(
+        interview_id=iv_id,
+        speaker_id=payload.speaker_id,
+        title=title,
+        transcript=payload.transcript,
+        language=payload.language,
+        translation_en=translation,
+        source_audio=f"followup_{iv_id.lower()}.wav",
+        actor_name=name,
+        actor_role=role,
+    )
+    log_audit("FOLLOWUP_ANSWERED", payload.question_id, f"Closed-loop re-investigation triggered by {payload.speaker_id}.", name, role)
+    return result
+
+
+# ── Sarvam AI Endpoints ───────────────────────────────────────────────────────
+@app.post("/api/transcribe-and-ingest")
+async def transcribe_and_ingest(
+    file: UploadFile = File(...),
+    speaker_id: str = Form("grandmother"),
+    title: str = Form("Uploaded Audio Testimony"),
+    mode: str = Form("codemix"),
+    language_code: str = Form("te-IN"),
+):
+    allowed = {
+        "audio/wav", "audio/x-wav", "audio/mpeg", "audio/mp3",
+        "audio/mp4", "audio/x-m4a", "audio/ogg", "audio/flac", "audio/webm",
+    }
+    if file.content_type and file.content_type not in allowed:
+        raise HTTPException(status_code=400, detail=f"Unsupported audio format: {file.content_type}")
+
+    safe_name = f"{uuid.uuid4().hex[:8]}_{Path(file.filename or 'clip.wav').name}"
+    saved_path = UPLOAD_DIR / safe_name
+    content = await file.read()
+    saved_path.write_bytes(content)
+
+    with saved_path.open("rb") as f:
+        stt = sarvam_service.transcribe_audio(
+            file_obj=f,
+            filename=safe_name,
+            content_type=file.content_type or "audio/wav",
+            mode=mode,
+            language_code=language_code,
+        )
+
+    if not stt.get("ok"):
+        return JSONResponse(status_code=200, content={
+            "ok": False,
+            "transcription": stt,
+            "saved_audio": safe_name,
+        })
+
+    transcript = stt["transcript"]
+    translation_en = None
+    if sarvam_service.is_live and not stt.get("language_code", "").startswith("en"):
+        tr = sarvam_service.translate(transcript, stt.get("language_code", "te-IN"), "en-IN", "conversational")
+        if tr.get("ok"):
+            translation_en = tr["translated_text"]
+
+    ingested = _ingest_interview_pipeline(
+        interview_id=f"IV-{uuid.uuid4().hex[:5].upper()}",
+        speaker_id=speaker_id,
+        title=title,
+        transcript=transcript,
+        language=stt.get("language_code", language_code),
+        translation_en=translation_en,
+        source_audio=safe_name,
+    )
+    return {"ok": True, "transcription": stt, **ingested}
+
+
+@app.post("/api/translate")
+def translate_text(payload: TranslateRequest):
+    return sarvam_service.translate(
+        text=payload.text,
+        source_language_code=payload.source_language_code,
+        target_language_code=payload.target_language_code,
+        mode=payload.mode,
+    )
+
+
+@app.post("/api/tts")
+def synthesize_speech(payload: TTSRequest):
+    return sarvam_service.text_to_speech(
+        text=payload.text,
+        language_code=payload.language_code,
+        speaker=payload.speaker,
+    )
+
+
+# ── Human-in-the-Loop Audit Endpoints ─────────────────────────────────────────
+@app.patch("/api/claims/{claim_id}/verify")
+def verify_claim_endpoint(
+    claim_id: str,
+    payload: VerifyClaimRequest,
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
+    ok = verify_claim(claim_id, payload.human_verified, payload.human_note)
+    if not ok:
+        raise HTTPException(status_code=404, detail="Claim not found")
+    name, role = _actor(user)
+    log_audit(
+        "CLAIM_VERIFIED" if payload.human_verified else "CLAIM_UNVERIFIED",
+        claim_id,
+        payload.human_note or "Human reviewer toggled verification status.",
+        actor_name=name,
+        actor_role=role,
+    )
+    return {"ok": True, "dossier": reconcile_event(EVENT_ID)}
+
+
+@app.patch("/api/entity-links/{link_id}")
+def review_entity_link(
+    link_id: str,
+    payload: ReviewEntityLinkRequest,
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
+    if payload.status not in ("confirmed", "rejected", "proposed"):
+        raise HTTPException(status_code=400, detail="Invalid status")
+    ok = update_entity_link_status(link_id, payload.status)
+    if not ok:
+        raise HTTPException(status_code=404, detail="Entity link not found")
+    name, role = _actor(user)
+    log_audit("ENTITY_LINK_REVIEW", link_id, f"Marked alias match as '{payload.status}'.", name, role)
+    return {"ok": True, "dossier": reconcile_event(EVENT_ID)}
+
+
+# ── Authentication, User Profiles & Consent ───────────────────────────────────
+@app.post("/api/auth/register")
+def register_user(payload: RegisterRequest):
+    email = payload.email.strip().lower()
+    if "@" not in email or "." not in email:
+        raise HTTPException(status_code=400, detail="Please enter a valid email address.")
+    if len(payload.password) < 6:
+        raise HTTPException(status_code=400, detail="Password must be at least 6 characters.")
+    if get_user_by_email(email):
+        raise HTTPException(status_code=409, detail="An account with this email already exists.")
+
+    uid = f"U-{uuid.uuid4().hex[:6].upper()}"
+    spk_id = f"member_{uid.lower()}"
+    role = "admin" if count_users() == 0 else "member"
+
+    # Also register this family member as a selectable Witness so they can contribute testimonies!
+    upsert_speaker({
+        "speaker_id": spk_id,
+        "display_name": payload.display_name.strip(),
+        "telugu_label": (payload.telugu_label or payload.display_name).strip(),
+        "relation": (payload.relation or "Family Member").strip(),
+        "birth_year": payload.birth_year,
+        "role_note": "Registered family contributor profile.",
+        "color": "#7c2d12" if role == "admin" else "#4338ca",
+    })
+
+    create_user({
+        "user_id": uid,
+        "email": email,
+        "password_hash": hash_password(payload.password),
+        "display_name": payload.display_name.strip(),
+        "telugu_label": (payload.telugu_label or payload.display_name).strip(),
+        "relation": (payload.relation or "Family Member").strip(),
+        "birth_year": payload.birth_year,
+        "role": role,
+        "allow_ai_processing": payload.allow_ai_processing,
+        "linked_speaker_id": spk_id,
+    })
+
+    token = generate_token()
+    create_session(token, uid)
+    user = public_user(get_user_by_id(uid))
+    log_audit("USER_REGISTERED", uid, f"New family profile joined ({user['relation']}).", user["display_name"], role)
+    return {"ok": True, "token": token, "user": user, "stats": get_user_stats(user)}
+
+
+@app.post("/api/auth/login")
+def login_user(payload: LoginRequest):
+    raw = get_user_by_email(payload.email)
+    if not raw or not verify_password(payload.password, raw["password_hash"]):
+        raise HTTPException(status_code=401, detail="Invalid email or password.")
+    token = generate_token()
+    create_session(token, raw["user_id"])
+    user = public_user(raw)
+    log_audit("USER_LOGIN", user["user_id"], f"Signed in as {user['role']}.", user["display_name"], user["role"])
+    return {"ok": True, "token": token, "user": user, "stats": get_user_stats(user)}
+
+
+@app.post("/api/auth/logout")
+def logout_user(authorization: Optional[str] = Header(default=None)):
+    token = _extract_bearer(authorization)
+    if token:
+        delete_session(token)
+    return {"ok": True}
+
+
+@app.get("/api/auth/me")
+def get_me(user: Dict[str, Any] = Depends(require_user)):
+    return {"user": user, "stats": get_user_stats(user)}
+
+
+@app.patch("/api/auth/profile")
+def patch_profile(payload: ProfileUpdateRequest, user: Dict[str, Any] = Depends(require_user)):
+    fields = {k: v for k, v in payload.model_dump().items() if v is not None}
+    updated_raw = update_user_profile(user["user_id"], fields)
+    if not updated_raw:
+        raise HTTPException(status_code=404, detail="User not found.")
+
+    # Sync linked speaker's birth_year / display_name so Temporal Anchor Algebra updates live!
+    spk_id = updated_raw.get("linked_speaker_id")
+    if spk_id:
+        existing_spk = get_speaker(spk_id)
+        if existing_spk:
+            upsert_speaker({
+                **existing_spk,
+                "display_name": updated_raw["display_name"],
+                "telugu_label": updated_raw.get("telugu_label") or updated_raw["display_name"],
+                "relation": updated_raw.get("relation") or existing_spk["relation"],
+                "birth_year": updated_raw.get("birth_year"),
+            })
+
+    updated = public_user(updated_raw)
+    log_audit(
+        "PROFILE_UPDATED",
+        updated["user_id"],
+        f"Updated profile (birth_year={updated['birth_year']}, ai_consent={updated['allow_ai_processing']}).",
+        updated["display_name"],
+        updated["role"],
+    )
+    return {"ok": True, "user": updated, "stats": get_user_stats(updated), "dossier": reconcile_event(EVENT_ID)}
+
+
+# ── Admin (Family Archivist) Console Endpoints ────────────────────────────────
+@app.get("/api/admin/overview")
+def admin_overview(admin: Dict[str, Any] = Depends(require_admin)):
+    members = [
+        {**public_user(u), "stats": get_user_stats(u)}
+        for u in list_users()
+    ]
+    unverified_claims = [c for c in list_claims(EVENT_ID) if not c.get("human_verified")]
+    proposed_aliases = [e for e in list_entity_links() if e.get("status") == "proposed"]
+    return {
+        "admin": admin,
+        "members": members,
+        "pending_claims": unverified_claims,
+        "pending_aliases": proposed_aliases,
+        "summary": {
+            "total_members": len(members),
+            "total_admins": sum(1 for m in members if m["role"] == "admin"),
+            "pending_claims_count": len(unverified_claims),
+            "pending_aliases_count": len(proposed_aliases),
+        },
+    }
+
+
+@app.patch("/api/admin/users/{user_id}/role")
+def admin_change_role(
+    user_id: str,
+    payload: RoleUpdateRequest,
+    admin: Dict[str, Any] = Depends(require_admin),
+):
+    if payload.role not in ("admin", "member"):
+        raise HTTPException(status_code=400, detail="Role must be 'admin' or 'member'.")
+    if user_id == admin["user_id"] and payload.role != "admin":
+        raise HTTPException(status_code=400, detail="You cannot remove your own admin role.")
+    ok = update_user_role(user_id, payload.role)
+    if not ok:
+        raise HTTPException(status_code=404, detail="User not found.")
+    log_audit("ROLE_CHANGED", user_id, f"Changed user role to '{payload.role}'.", admin["display_name"], "admin")
+    return {"ok": True}
+
+
+if FRONTEND_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")

@@ -1,0 +1,178 @@
+# AATHMIYA (ఆత్మీయ) — Cross-Witness Family Memory Intelligence Engine
+
+> *One family's memories. Many perspectives. A history grounded in evidence.*
+
+[![Sarvam AI](https://img.shields.io/badge/Powered%20by-Sarvam%20AI-0A174A?style=flat-square)](#sarvam-ai-integration)
+[![Indian Theme](https://img.shields.io/badge/Heritage-Sovereign%20Indian%20AI-FF671F?style=flat-square)](#ui--accessibility)
+[![Benchmark](https://img.shields.io/badge/Deterministic%20Eval-100%25%20(23%2F23)-046A38?style=flat-square)](#reproducible-evaluation-for-ai-scientists)
+[![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?style=flat-square)](#tech-stack)
+[![Languages](https://img.shields.io/badge/Languages-Telugu%20%7C%20English%20%7C%20Code--Mix-166534?style=flat-square)](#core-technical-contributions)
+
+**AATHMIYA** is a multilingual, evidence-grounded **cross-witness oral-history reconstruction engine** powered by **Sarvam AI**. Rather than summarizing a single voice note or flattening disagreements into one hallucinated paragraph, AATHMIYA treats family memory like a careful investigator: it extracts atomic claims from multiple relatives' Telugu, English, and code-mixed testimonies, converts relative life-stage anchors into mathematical intervals, preserves minority dissent, detects missing causal gaps, and speaks the **Next-Best-Question** aloud in Telugu to close the loop.
+
+---
+
+## 1. Formal Problem Statement
+
+Given a set of multilingual oral-history recordings $R = \{r_1, r_2, \dots, r_k\}$ from independent family witnesses $W = \{w_1, \dots, w_m\}$ with optional birth years $b(w)$ describing a shared family event $E$, we seek to construct an **auditable event dossier** $D(E)$ that:
+
+1. Extracts atomic claims $c = (\text{slot}, \text{value}, \text{span}, \text{audio\_ts}, \text{status})$ without erasing original-language provenance.
+2. Normalizes cross-lingual place aliases (`బెజవాడ` ↔ `Vijayawada`) and preserves culturally specific kinship distinctions (`Ammamma` ≠ `Nanamma`, `Pedananna` ≠ `Babai` ≠ `Mamayya`).
+3. Maps both explicit years and relative life-stage anchors (*"Class 4"*, *"after the 1986 Godavari floods"*) into intervals $I_i = [l_i, u_i] \subset \mathbb{Z}$.
+4. Explicitly separates **corroboration**, **disagreement**, **inference**, and **missing evidence** — enforcing a **0% silent-overwrite invariant**.
+5. Generates a ranked follow-up question $q^*$ targeting the highest-uncertainty slot and routes it to the most knowledgeable witness $w^*$ in spoken Telugu.
+
+---
+
+## 2. Why AATHMIYA Is Distinct
+
+| Existing Systems | Already Solved | AATHMIYA's Distinct Gap |
+|---|---|---|
+| **HereAfter AI / Tellora** | Solo voice interviews, Q&A chatbots, audio-linked memoirs | **Multi-witness synthesis** across independent relatives around one shared event |
+| **Heardloom** | Multilingual archives, timelines, side-by-side conflicting dates | **Computes over conflicts** via **Temporal Anchor Algebra** (`Class 4 + b=1977 ⇒ [1986, 1987]`) |
+| **ETH Virtual Biographer / 2026 KG** | Adaptive interviewing, confidence-weighted knowledge graphs | **Closed-loop Next-Best-Question** routed to the specific relative + spoken Telugu TTS (**Bulbul**) + attributed RBAC audit trail + reproducible eval suite |
+
+---
+
+## 3. System Architecture
+
+```mermaid
+flowchart LR
+    A["Family Interviews\n(Telugu / English / Code-Mix)"] --> B["Saaras v4\n(Speech-to-Text)"]
+    B --> C["Mayura v1 / Translate\n(English Gloss)"]
+    B --> D["Sarvam-105B (Token Factory)\nStructured Claim Extraction"]
+    C --> D
+    D --> E["Temporal Anchor Algebra\n& Telugu Kinship Lexicon"]
+    E --> F["Cross-Witness Reconciler\n(Epistemic Status Machine)"]
+    F --> G["Auditable Event Dossier\n(Evidence Score · Timeline · Gaps)"]
+    F --> H["Next-Best-Question Engine\n(Info-Gain Ranked)"]
+    H --> I["Bulbul v4 Flash\n(Spoken Telugu TTS)"]
+    I -->|"Closed-loop reply"| A
+```
+
+### Temporal Anchor Algebra (Marzullo-Style Interval Sweep)
+- **Explicit year $y$:** $[y, y]$ (or $[y-1, y+1]$ with approximation cue like `సుమారు` / *"around"*).
+- **School grade anchor $g$** with speaker birth year $b(w)$: $[b(w) + g + 5,\; b(w) + g + 6]$.
+- **Historical event anchor $h$** (e.g., 1986 Godavari Floods): `after` ⇒ $[h, h+1]$, `before` ⇒ $[h-1, h]$, `during` ⇒ $[h, h]$.
+- **Reconciliation:** If $\max_i l_i \le \min_i u_i$, all intervals corroborate. Otherwise, we sweep $y \in [\min l_i, \max u_i]$ to identify the maximum-support consensus window while marking the slot **`disputed`** and explicitly citing every outlier witness.
+
+---
+
+## 4. Reproducible Evaluation (For AI Scientists)
+
+Run the zero-credit deterministic benchmark anytime via terminal or click **`📊 Metrics`** in the live UI (`GET /api/metrics`):
+
+```bash
+python backend/evaluate.py
+```
+
+| Metric | Result | Details |
+|---|---|---|
+| **Temporal Anchor Accuracy** | **100.0% (8/8)** | Explicit years, Telugu `1985లో` suffixes, Class 4, Godavari floods, Diviseema cyclone |
+| **Historical Place-Alias Accuracy** | **100.0% (6/6)** | `బెజవాడ → Vijayawada`, `బందరు → Machilipatnam`, `రాజమహేంద్రవరం → Rajahmundry` |
+| **Telugu Kinship & Cultural Recall** | **100.0% (9/9)** | `పెద్ద మామయ్య`, `సుబ్బులు → Subbarao garu`, `అమ్మమ్మ`, `సంక్రాంతి`, `కనకదుర్గ`, `నానమ్మ`, `బాబాయి` |
+| **Silent Overwrite Rate** | **0.0%** | Minority `1985` testimony retained alongside `1987` overlap consensus |
+| **Closed-Loop Evidence Score Lift** | **52 → 61** | Missing gaps drop **3 → 2** when Amma's follow-up reply is ingested |
+
+> **Error Analysis Finding:** Our benchmark caught that Python's standard `\b` regex word boundary **fails on Telugu agglutinative year suffixes** (e.g., `1985లో`), because Unicode Telugu script characters count as `\w`. Switching to ASCII digit lookarounds `(?<!\d)(19[2-9]\d|20[0-2]\d)(?!\d)` raised Temporal Anchor Accuracy from **75.0% → 100.0%**.
+
+---
+
+## 5. Sarvam AI Integration
+
+Implemented in [`backend/sarvam_service.py`](backend/sarvam_service.py) with server-side authentication (`SARVAM_API_KEY` via `.env`, never exposed to client JS):
+
+| Product | Model ID | Endpoint | Role in AATHMIYA |
+|---|---|---|---|
+| **Saaras** (Speech-to-Text) | `saaras:v4` | `POST /speech-to-text` | Telugu, English, & code-mixed STT (`codemix`, `transcribe`, `translate`, `translit`) |
+| **Sarvam 105B** (Token Factory) | `sarvam-105b` | `POST /v2/chat/completions` | Structured JSON claim extraction & empathetic follow-up questions |
+| **Mayura / Sarvam Translate** | `mayura:v1` / `sarvam-translate:v1` | `POST /translate` | Conversational & formal Telugu ↔ English translation |
+| **Bulbul** (Text-to-Speech) | `bulbul:v4-flash` *(fallback: `bulbul:v3`)* | `POST /text-to-speech` | Low-latency spoken Telugu synthesis for follow-up questions |
+
+*Hybrid Demo Mode:* If `SARVAM_API_KEY` is omitted, AATHMIYA runs cleanly using local deterministic extraction, built-in Telugu question templates, and browser speech synthesis.
+
+---
+
+## 6. UI & Accessibility
+
+- **Sovereign Indian Theme (Tiranga × Ashoka Chakra):** Full-screen welcome & auth gate featuring an animated tricolor ribbon, precision 24-spoke rotating Ashoka Chakra SVG, floating tricolor light motes, and frosted-glass auth card (`prefers-reduced-motion` compliant).
+- **Family Sentiment & Sarvam Co-Brand Emblems:** Custom inline SVG family-roots/diya emblem representing multi-generational warmth alongside a *"Powered by Sarvam AI"* mark.
+- **Role-Based Family Archive:** Sign Up / Login (`hashlib.scrypt` + revocable SQLite sessions), editable member profiles with `birth_year` calibration, per-member **AI Processing Consent toggle**, attributed **Audit Log**, and **Family Archivist (Admin) Console**.
+
+---
+
+## 7. Quick Start
+
+```bash
+git clone https://github.com/chandana789-code/aathmiya-family-memory-engine.git
+cd aathmiya-family-memory-engine
+```
+
+**Windows (PowerShell):**
+```powershell
+python -m venv venv
+.\venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+copy .env.example .env
+# Optional: paste your real SARVAM_API_KEY into .env
+.\venv\Scripts\python.exe -m uvicorn main:app --app-dir backend --reload --port 8000
+```
+
+**macOS / Linux:**
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r backend/requirements.txt
+cp .env.example .env
+uvicorn main:app --app-dir backend --reload --port 8000
+```
+
+Open **`http://127.0.0.1:8000`** (Swagger docs at **`http://127.0.0.1:8000/docs`**).
+
+### Pre-Seeded Demo Accounts *(1-Click Inside Sign In)*
+| Role | Email | Password |
+|---|---|---|
+| **Admin (Family Archivist)** | `admin@aathmiya.demo` | `archivist123` |
+| **Member (Witness — Amma)** | `padma@aathmiya.demo` | `family123` |
+
+---
+
+## 8. Limitations & Ethical Considerations
+
+- **Synthetic Demo Corpus:** [`sample_data/seed_family.json`](sample_data/seed_family.json) contains clearly labelled synthetic Telugu family testimonies so no private family audio is processed without consent.
+- **Evaluation Scale:** The deterministic benchmark (`n = 23` structured assertions) validates core algorithms; larger human-annotated oral-history corpora and inter-annotator agreement studies (Cohen's κ) are planned next.
+- **Temporal Priors:** School-grade conversion assumes typical Indian entry age ($g+5$ to $g+6$); skipped/repeated grades or differing state boards introduce ±1 year variance, which should be confirmed with school transfer certificates.
+- **Consent & Safety:** Each profile stores an explicit AI processing consent flag; no voice cloning or impersonation of deceased relatives is implemented.
+
+---
+
+## 9. Project Structure
+
+```text
+AATHMIYA/
+├── backend/
+│   ├── main.py                 # FastAPI app, RBAC routes, /api/metrics & UI serving
+│   ├── auth.py                 # Salted scrypt auth, sessions & RBAC guards
+│   ├── database.py             # SQLite persistence, users & attributed audit log
+│   ├── models.py               # Pydantic schemas & epistemic status enums
+│   ├── sarvam_service.py       # Sarvam AI client (Saaras, 105B, Mayura, Bulbul)
+│   ├── kinship_lexicon.py      # Telugu kinship, place-alias & cultural lexicon
+│   ├── temporal_resolver.py    # Temporal Anchor Algebra (ASCII digit boundary safe)
+│   ├── claim_extractor.py      # Sarvam-105B JSON extractor + local fallback
+│   ├── event_reconciler.py     # Cross-witness comparison & Evidence Score
+│   ├── question_generator.py   # Info-gain NBQ generator (Telugu + English)
+│   ├── evaluate.py             # Reproducible AI-scientist evaluation suite
+│   └── requirements.txt
+├── frontend/
+│   └── index.html              # Tiranga Welcome Gate, Dossier, Profile & Admin UI
+├── sample_data/
+│   └── seed_family.json        # Synthetic 3-witness Telugu family scenario
+├── .env.example
+├── .gitignore
+└── README.md
+```
+
+---
+
+## License
+
+Built for the **Sarvam AI Year-End Hackathon (Dec 25–30, 2026)**. See repository owner for licensing inquiries.
