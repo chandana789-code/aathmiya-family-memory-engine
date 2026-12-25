@@ -58,6 +58,7 @@ from database import (
 from event_reconciler import EVENT_ID, reconcile_event
 from evaluate import run_evaluation
 from kinship_lexicon import extract_entity_mentions
+from languages import SUPPORTED_LANGUAGES, get_language
 from models import (
     InterviewCreate,
     LoginRequest,
@@ -269,6 +270,35 @@ def get_evaluation_metrics():
     return run_evaluation()
 
 
+@app.get("/api/languages")
+def list_supported_languages():
+    """Returns all 10 Indian languages wired through Saaras v4, Translate, and Bulbul."""
+    return {"count": len(SUPPORTED_LANGUAGES), "languages": SUPPORTED_LANGUAGES}
+
+
+@app.post("/api/localize-dossier")
+def localize_dossier(payload: Dict[str, Any]):
+    """Localize key dossier strings & top follow-up question into any of the 10 Indian languages."""
+    lang_code = str(payload.get("language_code", "te-IN"))
+    lang = get_language(lang_code)
+    q_en = str(payload.get("question_en") or "")
+    q_localized = lang["sample_question"]
+    engine = "native_pack"
+
+    if lang_code != "te-IN" and q_en and sarvam_service.is_live:
+        tr = sarvam_service.translate(q_en, source_language_code="en-IN", target_language_code=lang_code, mode="formal")
+        if tr.get("ok") and tr.get("translated_text"):
+            q_localized = tr["translated_text"]
+            engine = tr.get("model", "sarvam-translate:v1")
+
+    return {
+        "ok": True,
+        "language": lang,
+        "localized_question": q_localized,
+        "engine": engine,
+    }
+
+
 @app.post("/api/reset-demo")
 def reset_demo(user: Optional[Dict[str, Any]] = Depends(get_optional_user)):
     # Signed-in non-admins cannot wipe the family archive; admins & guest demo judges can.
@@ -296,6 +326,7 @@ def get_dossier():
         "interviews": list_interviews(),
         "audit_log": get_audit_log(20),
         "sarvam": sarvam_service.status(),
+        "languages": SUPPORTED_LANGUAGES,
     }
 
 

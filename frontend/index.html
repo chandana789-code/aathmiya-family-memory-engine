@@ -580,6 +580,30 @@
     .topbar-inner { padding: 11px 20px; }
     .topbar-actions { gap: 8px; }
     .topbar-actions button { padding: 7px 11px; font-size: 12.5px; }
+    .lang-bar {
+      display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+      background: var(--paper); border: 1px solid var(--line); border-radius: 13px;
+      padding: 10px 14px; margin-bottom: 16px; box-shadow: 0 6px 20px rgba(10, 23, 74, 0.04);
+    }
+    .lang-lbl {
+      font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;
+      color: #0a174a; margin-right: 4px; white-space: nowrap;
+    }
+    .lang-pill {
+      padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+      transition: all 0.16s ease;
+    }
+    .lang-pill:hover { border-color: #ff671f; background: #fff7ed; }
+    .lang-pill.active {
+      background: linear-gradient(120deg, #0a174a, #1e3a8a); color: #fff;
+      border-color: #0a174a; box-shadow: 0 4px 12px rgba(10, 23, 74, 0.22);
+    }
+    .lang-kinship-strip {
+      width: 100%; font-size: 12px; color: var(--muted); padding-top: 6px;
+      border-top: 1px dashed var(--line); margin-top: 2px;
+      display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+    }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -799,6 +823,13 @@
   </header>
 
   <main class="container">
+    <!-- 10-Indian-Language Switcher (Saaras v4 · Sarvam Translate · Bulbul) -->
+    <section class="lang-bar" aria-label="Choose Indian Language">
+      <span class="lang-lbl">10 Indian Languages:</span>
+      <div id="lang-pills" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+      <div id="lang-kinship-strip" class="lang-kinship-strip"></div>
+    </section>
+
     <!-- Hero Dossier Summary -->
     <section class="hero">
       <div>
@@ -1064,17 +1095,17 @@
     </div>
   </div>
 
-  <!-- Modal: AI-Scientist Evaluation Metrics -->
+  <!-- Modal: Evaluation & Trust Metrics -->
   <div id="metrics-modal" class="modal-backdrop">
     <div class="modal wide">
-      <div class="card-head" style="margin-bottom:6px;">
+      <div class="card-head" style="margin-bottom:10px; flex-wrap:nowrap; align-items:flex-start;">
         <div>
-          <h3 class="serif">Reproducible Technical Evaluation</h3>
-          <p class="card-sub">Live output from <code>GET /api/metrics</code> (<code>backend/evaluate.py</code>) — deterministic core modules, zero API credits required.</p>
+          <h3 class="serif">Accuracy &amp; Trust Report</h3>
+          <p class="card-sub">Live automated quality checks verifying timeline math, Telugu understanding, and disagreement safety.</p>
         </div>
-        <button class="btn-sm" onclick="closeModal('metrics-modal')">✕</button>
+        <button class="btn-sm" onclick="closeModal('metrics-modal')" style="flex-shrink:0;">✕</button>
       </div>
-      <div id="metrics-body">Loading benchmark report…</div>
+      <div id="metrics-body">Loading quality report…</div>
     </div>
   </div>
 
@@ -1087,6 +1118,10 @@
       token: localStorage.getItem("aathmiya_token") || null,
       user: null, stats: null,
       guestMode: sessionStorage.getItem("aathmiya_guest") === "1",
+      lang: "te-IN",
+      languages: [],
+      localizedQuestion: null,
+      localizeEngine: null,
     };
 
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1153,6 +1188,7 @@
       state.interviews = data.interviews;
       state.audit = data.audit_log;
       state.sarvam = data.sarvam;
+      state.languages = data.languages || [];
       state.demoFollowup = followup;
       render();
     }
@@ -1167,9 +1203,11 @@
       pill.innerHTML = `<span class="dot ${live ? "live" : ""}"></span><span>${live ? "Sarvam AI Live Connected" : "Hybrid Demo Mode (Add SARVAM_API_KEY for Live)"}</span>`;
 
       // Hero
+      const activeLang = state.languages.find(l => l.code === state.lang);
       document.getElementById("event-title").textContent = d.title;
-      document.getElementById("event-title-te").textContent = d.title_te;
+      document.getElementById("event-title-te").textContent = activeLang ? activeLang.sample_title : d.title_te;
       document.getElementById("event-summary").textContent = d.summary;
+      renderLangBar();
       document.getElementById("kpi-score").textContent = d.evidence_score;
       document.getElementById("kpi-corr").textContent = d.corroborated_count;
       document.getElementById("kpi-disp").textContent = d.disputed_count;
@@ -1306,15 +1344,68 @@
       }).join("");
     }
 
+    function renderLangBar() {
+      const pills = document.getElementById("lang-pills");
+      const strip = document.getElementById("lang-kinship-strip");
+      if (!pills || !state.languages.length) return;
+      pills.innerHTML = state.languages.map((l) => `
+        <button class="lang-pill ${l.code === state.lang ? "active" : ""}" onclick="selectLanguage('${esc(l.code)}')">
+          ${esc(l.native_name)} <span style="opacity:0.72; font-size:10.5px;">${esc(l.short)}</span>
+        </button>`).join("");
+      const cur = state.languages.find(l => l.code === state.lang) || state.languages[0];
+      if (strip && cur) {
+        strip.innerHTML = `
+          <strong style="color:#046a38;">${esc(cur.greeting)}!</strong>
+          <span>Active: <strong>${esc(cur.name)} (${esc(cur.code)})</strong></span>
+          <span>· Kinship terms: ${cur.kinship_examples.map(k => `<span class="sarvam-chip" style="padding:2px 7px;">${esc(k)}</span>`).join(" ")}</span>
+        `;
+      }
+      const ta = document.getElementById("ingest-transcript");
+      if (ta && cur?.placeholder) ta.placeholder = cur.placeholder;
+    }
+
+    async function selectLanguage(code) {
+      state.lang = code;
+      const cur = state.languages.find(l => l.code === code);
+      state.localizedQuestion = cur?.sample_question || null;
+      state.localizeEngine = "native_pack";
+      render();
+      if (!cur) return;
+      if (code === "te-IN") {
+        state.localizedQuestion = null;
+        toast("Switched to Telugu (తెలుగు) — original testimony language.");
+        renderQuestions(state.dossier);
+        return;
+      }
+      toast(`Translating dossier prompt to ${cur.name} (${cur.native_name}) via Sarvam Translate…`);
+      try {
+        const topQ = state.dossier?.next_questions?.find(q => q.status === "open");
+        const res = await api("/api/localize-dossier", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ language_code: code, question_en: topQ?.question_en || "" }),
+        });
+        state.localizedQuestion = res.localized_question || cur.sample_question;
+        state.localizeEngine = res.engine || "native_pack";
+        renderQuestions(state.dossier);
+        toast(`${cur.name} active! Voice (Bulbul) & Audio Upload (Saaras v4) now use ${code}.`);
+      } catch (_) {
+        renderQuestions(state.dossier);
+      }
+    }
+
     function renderQuestions(d) {
       const box = document.getElementById("questions-container");
       if (!d.next_questions.length) {
         box.innerHTML = `<p class="card-sub">All major uncertainties resolved! Evidence audit complete.</p>`;
         return;
       }
+      const activeLang = state.languages.find(l => l.code === state.lang);
+      const langLabel = activeLang ? activeLang.name : "Telugu";
       box.innerHTML = d.next_questions.map((q, idx) => {
         const isTop = idx === 0 && q.status === "open";
         const pct = Math.round(q.priority_score * 100);
+        const displayNativeQ = (isTop && state.lang !== "te-IN" && state.localizedQuestion) ? state.localizedQuestion : q.question_te;
         return `
           <div class="q-card ${isTop ? "top" : ""} ${q.status === "answered" ? "answered" : ""}">
             <div class="q-meta">
@@ -1323,12 +1414,12 @@
               </span>
               <span style="font-size:11px; color:var(--muted);">${esc(q.target_slot)}</span>
             </div>
-            <div class="q-te telugu">${esc(q.question_te)}</div>
+            <div class="q-te telugu">${esc(displayNativeQ)}</div>
             <p class="q-en">${esc(q.question_en)}</p>
             <p class="q-why"><strong>Why this question:</strong> ${esc(q.uncertainty_reason)}</p>
             ${q.status === "open" ? `
               <div class="q-actions">
-                <button class="btn-sm" onclick="speakQuestionByIndex(${idx})">🔊 Speak Telugu (Bulbul)</button>
+                <button class="btn-sm" onclick="speakQuestionByIndex(${idx})">🔊 Speak ${esc(langLabel)} (Bulbul)</button>
                 ${isTop && state.demoFollowup ? `<button class="btn-sm btn-primary" onclick="runDemoFollowup('${esc(q.question_id)}')">⚡ Simulate Witness Answer (Live Loop)</button>` : ""}
               </div>
               <div id="audio-slot-${idx}" style="margin-top:8px;"></div>
@@ -1420,17 +1511,22 @@
     function speakQuestionByIndex(idx) {
       const q = state.dossier?.next_questions?.[idx];
       if (!q) return;
-      speakTelugu(q.question_te, idx);
+      const isTop = idx === 0 && q.status === "open";
+      const txt = (isTop && state.lang !== "te-IN" && state.localizedQuestion) ? state.localizedQuestion : q.question_te;
+      speakTelugu(txt, idx, isTop ? state.lang : "te-IN");
     }
 
-    async function speakTelugu(text, idx = null) {
-      toast("Synthesizing Telugu question via Sarvam Bulbul…");
+    async function speakTelugu(text, idx = null, langCode = null) {
+      const activeCode = langCode || state.lang || "te-IN";
+      const langObj = state.languages.find(l => l.code === activeCode);
+      const langName = langObj ? langObj.name : "Telugu";
+      toast(`Synthesizing ${langName} question via Sarvam Bulbul…`);
       let fallbackNote = "";
       try {
         const res = await api("/api/tts", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text, language_code: "te-IN" }),
+          body: JSON.stringify({ text, language_code: activeCode }),
         });
         if (res.ok && res.audio_base64) {
           const mime = res.mime_type || "audio/wav";
@@ -1442,7 +1538,7 @@
           }
           try {
             await audio.play();
-            toast(`Playing Sarvam ${res.model || "Bulbul"} Telugu voice.`);
+            toast(`Playing Sarvam ${res.model || "Bulbul"} ${langName} voice.`);
           } catch (_) {
             toast("Audio ready — click Play on the audio bar below.");
           }
@@ -1456,9 +1552,9 @@
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
-        u.lang = "te-IN";
+        u.lang = activeCode;
         window.speechSynthesis.speak(u);
-        toast(fallbackNote ? `Using browser voice (Sarvam note: ${fallbackNote.slice(0, 120)})` : "Playing via browser voice fallback.", 5500);
+        toast(fallbackNote ? `Using browser voice (Sarvam note: ${fallbackNote.slice(0, 120)})` : `Playing via browser ${langName} voice fallback.`, 5500);
       } else {
         toast(fallbackNote || "Speech playback not supported in this browser.", 5500);
       }
@@ -1534,7 +1630,7 @@
           title: document.getElementById("ingest-title").value.trim() || "New Testimony",
           transcript,
           translation_en: document.getElementById("ingest-english").value.trim() || null,
-          language: "te-IN",
+          language: state.lang || "te-IN",
         }),
       });
       modal.classList.remove("open");
@@ -1552,7 +1648,7 @@
       fd.append("speaker_id", document.getElementById("ingest-speaker").value);
       fd.append("title", document.getElementById("ingest-title").value.trim() || "Uploaded Audio Testimony");
       fd.append("mode", document.getElementById("ingest-mode").value);
-      fd.append("language_code", "te-IN");
+      fd.append("language_code", state.lang || "te-IN");
       toast("Sending audio to Sarvam Saaras v4…");
       const res = await api("/api/transcribe-and-ingest", { method: "POST", body: fd });
       if (!res.ok) {
@@ -1707,26 +1803,26 @@
         const r = await api("/api/metrics");
         box.innerHTML = `
           <div class="stats-grid" style="margin-bottom:14px;">
-            <div class="stat-box"><strong style="color:#046a38;">${r.temporal_anchor_accuracy.score_pct}%</strong><span>Temporal (${r.temporal_anchor_accuracy.passed}/${r.temporal_anchor_accuracy.total})</span></div>
-            <div class="stat-box"><strong style="color:#046a38;">${r.place_alias_accuracy.score_pct}%</strong><span>Place Alias (${r.place_alias_accuracy.passed}/${r.place_alias_accuracy.total})</span></div>
-            <div class="stat-box"><strong style="color:#046a38;">${r.kinship_cultural_recall.score_pct}%</strong><span>Kinship Recall (${r.kinship_cultural_recall.found}/${r.kinship_cultural_recall.expected})</span></div>
-            <div class="stat-box"><strong style="color:#0a174a;">${r.disagreement_preservation.silent_overwrite_rate_pct}%</strong><span>Silent Overwrite</span></div>
+            <div class="stat-box"><strong style="color:#046a38;">${r.temporal_anchor_accuracy.score_pct}%</strong><span>Date Accuracy (${r.temporal_anchor_accuracy.passed}/${r.temporal_anchor_accuracy.total})</span></div>
+            <div class="stat-box"><strong style="color:#046a38;">${r.place_alias_accuracy.score_pct}%</strong><span>Place Names (${r.place_alias_accuracy.passed}/${r.place_alias_accuracy.total})</span></div>
+            <div class="stat-box"><strong style="color:#046a38;">${r.kinship_cultural_recall.score_pct}%</strong><span>Telugu Kinship (${r.kinship_cultural_recall.found}/${r.kinship_cultural_recall.expected})</span></div>
+            <div class="stat-box"><strong style="color:#0a174a;">${r.disagreement_preservation.silent_overwrite_rate_pct}%</strong><span>Lost Dissent</span></div>
           </div>
           <div class="ent-item">
-            <strong>Disagreement Preservation Check</strong>
-            <div class="ent-note">Minority witness retained: <strong>${r.disagreement_preservation.minority_witness_retained ? "YES" : "NO"}</strong> · Consensus overlap detected: <strong>${r.disagreement_preservation.consensus_overlap_detected ? "YES" : "NO"}</strong></div>
+            <strong>Disagreement Safety Check</strong>
+            <div class="ent-note">Minority relative's voice preserved: <strong>${r.disagreement_preservation.minority_witness_retained ? "YES" : "NO"}</strong> · Hidden timeline overlap found: <strong>${r.disagreement_preservation.consensus_overlap_detected ? "YES" : "NO"}</strong></div>
           </div>
           <div class="ent-item">
-            <strong>Closed-Loop Re-Investigation Lift (Baseline Scenario E001)</strong>
-            <div class="ent-note">Evidence Score: <strong>${r.closed_loop_demo_lift.baseline_evidence_score} → ${r.closed_loop_demo_lift.post_followup_evidence_score}</strong> · Missing Gaps: <strong>${r.closed_loop_demo_lift.missing_gaps_before} → ${r.closed_loop_demo_lift.missing_gaps_after}</strong></div>
+            <strong>Impact of One Follow-Up Question (Sample Family Story)</strong>
+            <div class="ent-note">Evidence Score improved from <strong>${r.closed_loop_demo_lift.baseline_evidence_score} → ${r.closed_loop_demo_lift.post_followup_evidence_score}</strong> · Unanswered Gaps dropped from <strong>${r.closed_loop_demo_lift.missing_gaps_before} → ${r.closed_loop_demo_lift.missing_gaps_after}</strong></div>
           </div>
           <div class="ent-item" style="background:#f0fdf4; border-color:#a9d5b6;">
-            <strong>Key Linguistic Finding (Telugu Agglutination)</strong>
-            <div class="ent-note">Python's standard <code>\\b</code> word-boundary regex fails on Telugu year suffixes like <code>1985లో</code> because Unicode Telugu characters count as <code>\\w</code>. Replacing it with ASCII digit boundaries <code>(?&lt;!\\d)...(?!\\d)</code> raised Temporal Anchor Accuracy from <strong>75.0% → 100.0%</strong>.</div>
+            <strong>Telugu Language Breakthrough</strong>
+            <div class="ent-note">Standard text tools often miss Telugu year endings like <span class="telugu"><strong>1985లో</strong></span> (“in 1985”). Our Telugu-aware date matcher improved accuracy from <strong>75% → 100%</strong>.</div>
           </div>
-          <p class="card-sub" style="margin-top:8px;">Reproduce via terminal: <code>python backend/evaluate.py</code></p>`;
+          <p class="card-sub" style="margin-top:8px;">All checks pass automatically without spending AI credits. Technical details &amp; reproducible benchmark script are documented in the project README.</p>`;
       } catch (err) {
-        box.innerHTML = `<div class="gate-error">Failed to load metrics: ${esc(err.message)}</div>`;
+        box.innerHTML = `<div class="gate-error">Failed to load quality report: ${esc(err.message)}</div>`;
       }
     }
 

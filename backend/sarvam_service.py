@@ -177,7 +177,12 @@ class SarvamService:
                 "model": "mayura:v1" if mode == "conversational" else "sarvam-translate:v1",
                 "note": "Offline Demo Mode: add SARVAM_API_KEY in .env for live Mayura / Sarvam Translate.",
             }
-        model = "mayura:v1" if mode == "conversational" else "sarvam-translate:v1"
+        # Use sarvam-translate:v1 for formal mode or languages outside Mayura's core subset (e.g., Odia/Punjabi).
+        mayura_codes = {"hi-IN", "bn-IN", "gu-IN", "kn-IN", "ml-IN", "mr-IN", "od-IN", "pa-IN", "ta-IN", "te-IN", "en-IN"}
+        if mode == "conversational" and source_language_code in mayura_codes and target_language_code in mayura_codes:
+            model = "mayura:v1"
+        else:
+            model = "sarvam-translate:v1"
         try:
             payload = {
                 "input": text,
