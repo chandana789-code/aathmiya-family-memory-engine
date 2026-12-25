@@ -719,8 +719,8 @@
         <p class="card-sub" id="gate-form-sub" style="font-size:12px;">Sign in to verify claims, record memories, or manage your family archive.</p>
 
         <div class="gate-seg">
-          <button id="gtab-btn-login" class="active" onclick="switchGateTab('login')">Sign In</button>
-          <button id="gtab-btn-register" onclick="switchGateTab('register')">Create Account</button>
+          <button id="gtab-btn-login" class="active" onclick="switchGateTab('login', true)">Sign In</button>
+          <button id="gtab-btn-register" onclick="switchGateTab('register', true)">Create Account</button>
         </div>
 
         <!-- Gate Sign In Form -->
@@ -789,7 +789,7 @@
   </section>
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand">
+      <div class="brand" onclick="navigateTo('#welcome')" style="cursor:pointer;" title="Go to AATHMIYA Home / Welcome">
         <div class="brand-mark" title="AATHMIYA — Family Sentiment Emblem" style="background:linear-gradient(145deg,#ff671f,#b45309 62%,#7c2d12);">
           <svg viewBox="0 0 48 48" width="26" height="26" fill="none" aria-label="AATHMIYA Family Logo">
             <path d="M24 41C14 35 7 28 7 19.5C7 14 11.2 10 16.5 10C19.8 10 22.4 11.7 24 14.3C25.6 11.7 28.2 10 31.5 10C36.8 10 41 14 41 19.5C41 28 34 35 24 41Z" fill="rgba(255,247,237,0.18)" stroke="#fde68a" stroke-width="2.2"/>
@@ -1125,8 +1125,74 @@
     };
 
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    const openModal = (id) => document.getElementById(id).classList.add("open");
-    const closeModal = (id) => document.getElementById(id).classList.remove("open");
+    const openModal = (id, pushHash = true) => {
+      document.getElementById(id).classList.add("open");
+      if (pushHash) {
+        const routeMap = { "metrics-modal": "#metrics", "profile-modal": "#profile", "admin-modal": "#admin", "ingest-modal": "#upload" };
+        if (routeMap[id]) pushRoute(routeMap[id]);
+      }
+    };
+    const closeModal = (id, pushHash = true) => {
+      document.getElementById(id).classList.remove("open");
+      if (pushHash && (state.user || state.guestMode) && location.hash !== "#dossier") {
+        pushRoute("#dossier");
+      }
+    };
+    const closeAllModals = () => {
+      ["ingest-modal", "auth-modal", "profile-modal", "admin-modal", "metrics-modal"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove("open");
+      });
+    };
+
+    // ── Real Browser History / Hash Router (fixes Back ← and Forward → arrows!) ──
+    function pushRoute(hash, replace = false) {
+      if (location.hash === hash) return;
+      if (replace) history.replaceState({ route: hash }, "", hash);
+      else history.pushState({ route: hash }, "", hash);
+    }
+
+    function applyRoute(hash) {
+      const r = (hash || "").toLowerCase();
+      closeAllModals();
+      const gate = document.getElementById("auth-gate");
+      if (r === "#login" || r === "#welcome") {
+        clearTimeout(state._gateTimer);
+        if (gate) gate.classList.remove("hidden", "leaving");
+        switchGateTab("login");
+        return;
+      }
+      if (r === "#signup" || r === "#register") {
+        clearTimeout(state._gateTimer);
+        if (gate) gate.classList.remove("hidden", "leaving");
+        switchGateTab("register");
+        return;
+      }
+      // Protected/dashboard routes: hide gate cleanly
+      if (gate) {
+        state.guestMode = state.guestMode || !state.user;
+        clearTimeout(state._gateTimer);
+        gate.classList.add("leaving");
+        state._gateTimer = setTimeout(() => gate.classList.add("hidden"), 280);
+      }
+      if (r === "#metrics") { openMetricsModal(false); return; }
+      if (r === "#upload") { openModal("ingest-modal", false); return; }
+      if (r === "#profile" && state.user) { fillProfileModal(); openModal("profile-modal", false); return; }
+      if (r === "#admin" && state.user?.role === "admin") { openAdminConsole(false); return; }
+    }
+
+    function navigateTo(hash) {
+      pushRoute(hash);
+      applyRoute(hash);
+    }
+
+    window.addEventListener("popstate", () => applyRoute(location.hash));
+    window.addEventListener("hashchange", () => applyRoute(location.hash));
+
+    // Seed initial history entry so clicking Back ← stays inside AATHMIYA instead of exiting!
+    if (!location.hash) {
+      history.replaceState({ route: "#login" }, "", "#login");
+    }
 
     function toast(msg, ms = 3600) {
       const el = document.getElementById("toast");
@@ -1234,15 +1300,19 @@
       const gs = document.getElementById("gate-sarvam-status");
       if (gs) gs.textContent = live ? "🟢 Sarvam AI Live Connected" : "Hybrid Demo Mode Ready";
 
-      // Show Sarvam-India Welcome & Auth Gate on first visit when signed out
+      // Show Sarvam-India Welcome & Auth Gate on first visit when signed out OR on #login/#signup/#welcome
       const gate = document.getElementById("auth-gate");
+      const h = (location.hash || "").toLowerCase();
+      const forceGate = h === "#login" || h === "#signup" || h === "#register" || h === "#welcome";
       if (gate) {
         clearTimeout(state._gateTimer);
-        if (state.user || state.guestMode) {
+        if ((state.user || state.guestMode) && !forceGate) {
           gate.classList.add("leaving");
           state._gateTimer = setTimeout(() => gate.classList.add("hidden"), 320);
         } else {
           gate.classList.remove("hidden", "leaving");
+          if (h === "#signup" || h === "#register") switchGateTab("register");
+          else switchGateTab("login");
         }
       }
     }
@@ -1615,9 +1685,9 @@
     });
 
     const modal = document.getElementById("ingest-modal");
-    document.getElementById("btn-add-audio").addEventListener("click", () => modal.classList.add("open"));
-    document.getElementById("btn-close-modal").addEventListener("click", () => modal.classList.remove("open"));
-    modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+    document.getElementById("btn-add-audio").addEventListener("click", () => openModal("ingest-modal"));
+    document.getElementById("btn-close-modal").addEventListener("click", () => closeModal("ingest-modal"));
+    modal.addEventListener("click", (e) => { if (e.target === modal) closeModal("ingest-modal"); });
 
     document.getElementById("btn-submit-text").addEventListener("click", async () => {
       const transcript = document.getElementById("ingest-transcript").value.trim();
@@ -1698,7 +1768,7 @@
         <div class="stat-box"><strong>${st.alias_reviews_done ?? 0}</strong><span>Aliases</span></div>`;
     }
 
-    async function openAdminConsole() {
+    async function openAdminConsole(pushHash = true) {
       try {
         const data = await api("/api/admin/overview");
         document.getElementById("admin-summary").innerHTML = `
@@ -1738,7 +1808,7 @@
             <button class="btn-sm btn-primary" onclick="adminVerifyClaim('${esc(c.claim_id)}')">✓ Verify</button>
           </div>`).join("") || `<p class="card-sub">All claims verified!</p>`;
 
-        openModal("admin-modal");
+        openModal("admin-modal", pushHash);
       } catch (err) {
         toast("Admin console error: " + err.message, 4500);
       }
@@ -1784,20 +1854,13 @@
     document.getElementById("btn-auth-open").addEventListener("click", () => {
       state.guestMode = false;
       sessionStorage.removeItem("aathmiya_guest");
-      clearTimeout(state._gateTimer);
-      const gate = document.getElementById("auth-gate");
-      if (gate) {
-        gate.classList.remove("hidden", "leaving");
-        switchGateTab("login");
-      } else {
-        openModal("auth-modal");
-      }
+      navigateTo("#login");
     });
     document.getElementById("btn-profile-open").addEventListener("click", () => { fillProfileModal(); openModal("profile-modal"); });
-    document.getElementById("btn-admin-open").addEventListener("click", openAdminConsole);
+    document.getElementById("btn-admin-open").addEventListener("click", () => openAdminConsole(true));
 
-    async function openMetricsModal() {
-      openModal("metrics-modal");
+    async function openMetricsModal(pushHash = true) {
+      openModal("metrics-modal", pushHash);
       const box = document.getElementById("metrics-body");
       try {
         const r = await api("/api/metrics");
@@ -1926,7 +1989,7 @@
     })();
 
     // ── Welcome Gate Helpers ─────────────────────────────────────────────────
-    function switchGateTab(tab) {
+    function switchGateTab(tab, updateUrl = false) {
       const isLogin = tab === "login";
       document.getElementById("gtab-btn-login").classList.toggle("active", isLogin);
       document.getElementById("gtab-btn-register").classList.toggle("active", !isLogin);
@@ -1937,6 +2000,7 @@
         ? "Sign in to verify claims, record memories, or manage your family archive."
         : "Your birth year calibrates relative memories like 'Class 4' automatically.";
       showGateError("");
+      if (updateUrl) pushRoute(isLogin ? "#login" : "#signup");
     }
 
     function showGateError(msg) {
@@ -1970,6 +2034,7 @@
         state.guestMode = false;
         sessionStorage.removeItem("aathmiya_guest");
         localStorage.setItem("aathmiya_token", res.token);
+        pushRoute("#dossier");
         toast(`Namaskaram, ${res.user.display_name}!`);
         loadAll();
       } catch (err) {
@@ -2010,6 +2075,7 @@
         state.guestMode = false;
         sessionStorage.removeItem("aathmiya_guest");
         localStorage.setItem("aathmiya_token", res.token);
+        pushRoute("#dossier");
         toast(`Welcome to AATHMIYA, ${res.user.display_name}!`);
         loadAll();
       } catch (err) {
@@ -2020,6 +2086,7 @@
     function enterAsGuest() {
       state.guestMode = true;
       sessionStorage.setItem("aathmiya_guest", "1");
+      pushRoute("#dossier");
       clearTimeout(state._gateTimer);
       const gate = document.getElementById("auth-gate");
       gate.classList.add("leaving");
@@ -2042,7 +2109,8 @@
       state.guestMode = false;
       sessionStorage.removeItem("aathmiya_guest");
       localStorage.removeItem("aathmiya_token");
-      closeModal("profile-modal");
+      closeModal("profile-modal", false);
+      pushRoute("#login");
       const gate = document.getElementById("auth-gate");
       gate.classList.remove("hidden", "leaving");
       toast("Signed out safely.");
