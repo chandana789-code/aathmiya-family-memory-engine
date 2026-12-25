@@ -46,7 +46,7 @@ class SarvamService:
             h["Content-Type"] = "application/json"
         return h
 
-    # ── 1. Speech-to-Text: Saaras v4 ──────────────────────────────────────────
+    # ── 1. Speech-to-Text: Saaras v4 ───
     def transcribe_audio(
         self,
         file_obj: BinaryIO,
@@ -210,7 +210,7 @@ class SarvamService:
                 "note": str(e),
             }
 
-    # ── 4. Text-to-Speech: Bulbul v4 Flash ────────────────────────────────────
+    # ── 4. Text-to-Speech: Bulbul v4 Flash ──
     def text_to_speech(
         self,
         text: str,
