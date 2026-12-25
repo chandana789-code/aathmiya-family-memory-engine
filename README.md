@@ -2,12 +2,12 @@
 
 > *One family's memories. Many perspectives. A history grounded in evidence.*
 
-[![Sarvam AI](https://img.shields.io/badge/Powered%20by-Sarvam%20AI-0A174A?style=flat-square)](#sarvam-ai-integration)
-[![Indian Theme](https://img.shields.io/badge/Heritage-Sovereign%20Indian%20AI-FF671F?style=flat-square)](#ui--accessibility)
-[![Benchmark](https://img.shields.io/badge/Deterministic%20Eval-100%25%20(23%2F23)-046A38?style=flat-square)](#reproducible-evaluation-for-ai-scientists)
-[![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?style=flat-square)](#tech-stack)
-[![Languages](https://img.shields.io/badge/Indian%20Languages-10%20Supported-166534?style=flat-square)](#10-supported-indian-languages)
-[![Deploy](https://img.shields.io/badge/Deploy-Render%20%7C%20Docker-46E3B7?style=flat-square)](#one-click-live-deployment-render--docker)
+[![Sarvam AI](https://img.shields.io/badge/Powered%20by-Sarvam%20AI-0A174A?style=flat-square)](#6-sarvam-ai-integration)
+[![Indian Theme](https://img.shields.io/badge/Heritage-Sovereign%20Indian%20AI-FF671F?style=flat-square)](#7-ui--accessibility)
+[![Benchmark](https://img.shields.io/badge/Deterministic%20Eval-100%25%20%7C%2023%20Checks-046A38?style=flat-square)](#4-reproducible-evaluation-for-ai-scientists)
+[![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?style=flat-square)](#3-system-architecture)
+[![Languages](https://img.shields.io/badge/Indian%20Languages-10%20Supported-166534?style=flat-square)](#5-10-supported-indian-languages)
+[![Deploy](https://img.shields.io/badge/Deploy-Render%20%7C%20Docker-46E3B7?style=flat-square)](#8-one-click-live-deployment-render--docker)
 
 **AATHMIYA** is a multilingual, evidence-grounded **cross-witness oral-history reconstruction engine** powered by **Sarvam AI**. Rather than summarizing a single voice note or flattening disagreements into one hallucinated paragraph, AATHMIYA treats family memory like a careful investigator: it extracts atomic claims from multiple relatives' Telugu, English, and code-mixed testimonies, converts relative life-stage anchors into mathematical intervals, preserves minority dissent, detects missing causal gaps, and speaks the **Next-Best-Question** aloud in Telugu to close the loop.
 
