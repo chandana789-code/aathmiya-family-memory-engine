@@ -499,6 +499,55 @@ async def transcribe_and_ingest(
     return {"ok": True, "transcription": stt, **ingested}
 
 
+@app.post("/api/transcribe-snippet")
+async def transcribe_snippet(
+    file: UploadFile = File(...),
+    language_code: str = Form("te-IN"),
+    translate_to_en: bool = Form(False),
+):
+    """Lightweight voice-to-field endpoint for elders — no typing needed!
+    Transcribes via Sarvam Saaras v4 and optionally translates to English via Mayura/Translate.
+    """
+    safe_name = f"snip_{uuid.uuid4().hex[:8]}_{Path(file.filename or 'voice.webm').name}"
+    saved_path = UPLOAD_DIR / safe_name
+    content = await file.read()
+    saved_path.write_bytes(content)
+
+    try:
+        with saved_path.open("rb") as f:
+            stt = sarvam_service.transcribe_audio(
+                file_obj=f,
+                filename=safe_name,
+                content_type=file.content_type or "audio/webm",
+                mode="transcribe",
+                language_code=language_code,
+            )
+    finally:
+        # Clean up temporary snippet audio
+        try:
+            saved_path.unlink(missing_ok=True)
+        except Exception:
+            pass
+
+    if not stt.get("ok"):
+        return {"ok": False, "error": stt.get("error", "Voice transcription unavailable.")}
+
+    text = (stt.get("transcript") or "").strip()
+    translated_en = None
+    if translate_to_en and text and sarvam_service.is_live and not language_code.startswith("en"):
+        tr = sarvam_service.translate(text, source_language_code=language_code, target_language_code="en-IN", mode="conversational")
+        if tr.get("ok"):
+            translated_en = (tr.get("translated_text") or "").strip()
+
+    return {
+        "ok": True,
+        "transcript": text,
+        "translated_en": translated_en,
+        "language_code": stt.get("language_code", language_code),
+        "model": stt.get("model", "saaras:v4"),
+    }
+
+
 @app.post("/api/translate")
 def translate_text(payload: TranslateRequest):
     return sarvam_service.translate(

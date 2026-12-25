@@ -1158,7 +1158,7 @@
     </div>
   </div>
 
-  <!-- Modal: Create New Real Family Event -->
+  <!-- Modal: Create New Real Family Event (Elder-Friendly Voice Input!) -->
   <div id="new-event-modal" class="modal-backdrop">
     <div class="modal">
       <div class="card-head" style="margin-bottom:6px; flex-wrap:nowrap;">
@@ -1168,13 +1168,31 @@
         </div>
         <button class="btn-sm" onclick="closeModal('new-event-modal', false)">✕</button>
       </div>
-      <label>Event Title (English)</label>
+      <div style="margin:6px 0 10px; padding:9px 12px; border-radius:10px; background:linear-gradient(90deg,#fff7ed,#f0fdf4); border:1px solid #e7d8c1; font-size:12.5px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+        <span>👵 <strong>Hard to type?</strong> Tap <strong>🎙 Speak</strong> next to any box and talk in your language!</span>
+        <button type="button" class="btn-sm mic-btn-rec" id="ne-voice-all" onclick="dictateField('ne-title', true, this)">🎙 Speak Event Name</button>
+      </div>
+
+      <label style="display:flex; justify-content:space-between; align-items:center;">
+        <span>Event Title (English)</span>
+        <button type="button" class="btn-sm" style="padding:2px 8px; font-size:11px;" onclick="dictateField('ne-title', true, this)">🎙 Speak</button>
+      </label>
       <input id="ne-title" type="text" placeholder="e.g., Grandparents' Wedding in Tenali (1972)" />
-      <label>Event Title in Native Language (optional)</label>
+
+      <label style="display:flex; justify-content:space-between; align-items:center;">
+        <span>Event Title in Native Language (optional)</span>
+        <button type="button" class="btn-sm" style="padding:2px 8px; font-size:11px;" onclick="dictateField('ne-title-te', false, this)">🎙 Speak</button>
+      </label>
       <input id="ne-title-te" type="text" placeholder="ఉదా: తెనాలిలో తాతమ్మ-తాతయ్య పెళ్ళి (1972)" />
-      <label>Short Context / Question to Start With (optional)</label>
+
+      <label style="display:flex; justify-content:space-between; align-items:center;">
+        <span>Short Context / Question to Start With (optional)</span>
+        <button type="button" class="btn-sm" style="padding:2px 8px; font-size:11px;" onclick="dictateField('ne-desc', false, this)">🎙 Speak</button>
+      </label>
       <textarea id="ne-desc" style="min-height:60px;" placeholder="Who was there? What exact year or village details do you want relatives to recall?"></textarea>
-      <div style="margin-top:14px; display:flex; justify-content:flex-end; gap:8px;">
+
+      <div id="ne-voice-status" style="font-size:11.5px; color:#046a38; margin-top:6px; min-height:16px;"></div>
+      <div style="margin-top:10px; display:flex; justify-content:flex-end; gap:8px;">
         <button class="btn-sm" onclick="closeModal('new-event-modal', false)">Cancel</button>
         <button class="btn-primary" onclick="createNewFamilyEvent()">Create Event Dossier →</button>
       </div>
@@ -1523,6 +1541,89 @@
       state.eventId = evId;
       await loadAll();
       toast(`Switched to event: ${state.dossier?.title || evId}`);
+    }
+
+    // ── Elder-Friendly 1-Tap Voice Dictation (Sarvam Saaras v4 + Browser Speech fallback) ──
+    const _fieldRec = { active: null, btn: null, origLabel: "" };
+
+    async function dictateField(targetId, autoTranslateToEnglish, btn) {
+      const statusEl = document.getElementById("ne-voice-status");
+      const target = document.getElementById(targetId);
+      const activeCode = state.lang || "te-IN";
+
+      // If already recording, stop & transcribe!
+      if (_fieldRec.active && _fieldRec.active.state === "recording") {
+        _fieldRec.active.stop();
+        return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        // Browser SpeechRecognition fallback if MediaRecorder unavailable
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) { toast("Voice dictation needs microphone access (HTTPS or localhost)."); return; }
+        const rec = new SR();
+        rec.lang = activeCode;
+        rec.interimResults = false;
+        if (statusEl) statusEl.textContent = "Listening… speak clearly now.";
+        rec.onresult = (ev) => {
+          const spoken = ev.results?.[0]?.[0]?.transcript || "";
+          if (spoken && target) target.value = spoken;
+          if (statusEl) statusEl.textContent = "Captured voice input!";
+        };
+        rec.onerror = () => { if (statusEl) statusEl.textContent = "Could not hear speech — please try again."; };
+        rec.start();
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const chunks = [];
+        const mr = new MediaRecorder(stream);
+        _fieldRec.active = mr;
+        _fieldRec.btn = btn;
+        _fieldRec.origLabel = btn.textContent;
+        btn.textContent = "■ Stop";
+        btn.classList.add("mic-btn-rec", "recording");
+        if (statusEl) statusEl.textContent = `Listening in ${activeCode}… tap Stop when finished speaking.`;
+
+        mr.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+        mr.onstop = async () => {
+          stream.getTracks().forEach((t) => t.stop());
+          btn.textContent = _fieldRec.origLabel;
+          btn.classList.remove("recording");
+          if (btn.id !== "ne-voice-all") btn.classList.remove("mic-btn-rec");
+          _fieldRec.active = null;
+
+          const blob = new Blob(chunks, { type: "audio/webm" });
+          if (statusEl) statusEl.textContent = "Converting your voice with Sarvam Saaras v4…";
+          const fd = new FormData();
+          fd.append("file", blob, "voice_field.webm");
+          fd.append("language_code", activeCode);
+          fd.append("translate_to_en", autoTranslateToEnglish ? "true" : "false");
+
+          try {
+            const res = await api("/api/transcribe-snippet", { method: "POST", body: fd });
+            if (res.ok && res.transcript) {
+              if (autoTranslateToEnglish) {
+                const nativeBox = document.getElementById("ne-title-te");
+                if (nativeBox && !activeCode.startsWith("en")) nativeBox.value = res.transcript;
+                if (target) target.value = res.translated_en || res.transcript;
+                if (statusEl) statusEl.textContent = `✓ Done via Sarvam ${res.model}! Both native & English titles filled automatically.`;
+              } else {
+                if (target) target.value = target.value ? `${target.value} ${res.transcript}` : res.transcript;
+                if (statusEl) statusEl.textContent = `✓ Captured via Sarvam ${res.model}!`;
+              }
+              return;
+            }
+            if (statusEl) statusEl.textContent = res.error || "Voice service unavailable — please try typing or check Sarvam key.";
+          } catch (err) {
+            if (statusEl) statusEl.textContent = "Voice error: " + err.message;
+          }
+        };
+        mr.start();
+      } catch (err) {
+        toast("Microphone permission denied: " + err.message, 4500);
+      }
     }
 
     async function createNewFamilyEvent() {
