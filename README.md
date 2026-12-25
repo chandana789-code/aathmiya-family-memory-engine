@@ -1,7 +1,10 @@
 # AATHMIYA (ఆత్మీయ) — Cross-Witness Family Memory Intelligence Engine
 
 > *One family's memories. Many perspectives. A history grounded in evidence.*
+>
+> **Live App:** [https://aathmiya-family-memory-engine.onrender.com](https://aathmiya-family-memory-engine.onrender.com) *(Render Free tier — first load may take ~30–50s to wake up)*
 
+[![Live App](https://img.shields.io/badge/Live%20Demo-Render-46E3B7?style=flat-square)](https://aathmiya-family-memory-engine.onrender.com)
 [![Sarvam AI](https://img.shields.io/badge/Powered%20by-Sarvam%20AI-0A174A?style=flat-square)](#6-sarvam-ai-integration)
 [![Indian Theme](https://img.shields.io/badge/Heritage-Sovereign%20Indian%20AI-FF671F?style=flat-square)](#7-ui--accessibility)
 [![Benchmark](https://img.shields.io/badge/Deterministic%20Eval-100%25%20%7C%2023%20Checks-046A38?style=flat-square)](#4-reproducible-evaluation-for-ai-scientists)
@@ -17,11 +20,11 @@
 
 Given a set of multilingual oral-history recordings $R = \{r_1, r_2, \dots, r_k\}$ from independent family witnesses $W = \{w_1, \dots, w_m\}$ with optional birth years $b(w)$ describing a shared family event $E$, we seek to construct an **auditable event dossier** $D(E)$ that:
 
-1. Extracts atomic claims $c = (\text{slot}, \text{value}, \text{span}, \text{audio\_ts}, \text{status})$ without erasing original-language provenance.
+1. Extracts atomic claims `c = (slot, value, span, audio_ts, status)` without erasing original-language provenance.
 2. Normalizes cross-lingual place aliases (`బెజవాడ` ↔ `Vijayawada`) and preserves culturally specific kinship distinctions (`Ammamma` ≠ `Nanamma`, `Pedananna` ≠ `Babai` ≠ `Mamayya`).
 3. Maps both explicit years and relative life-stage anchors (*"Class 4"*, *"after the 1986 Godavari floods"*) into intervals $I_i = [l_i, u_i] \subset \mathbb{Z}$.
 4. Explicitly separates **corroboration**, **disagreement**, **inference**, and **missing evidence** — enforcing a **0% silent-overwrite invariant**.
-5. Generates a ranked follow-up question $q^*$ targeting the highest-uncertainty slot and routes it to the most knowledgeable witness $w^*$ in spoken Telugu.
+5. Generates a ranked follow-up question `q*` targeting the highest-uncertainty slot and routes it to the most knowledgeable witness `w*` in spoken Telugu.
 
 ---
 
