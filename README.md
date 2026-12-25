@@ -158,6 +158,9 @@ uvicorn main:app --app-dir backend --reload --port 8000
 
 Open **`http://127.0.0.1:8000`** (Swagger docs at **`http://127.0.0.1:8000/docs`**).
 
+Live App: https://aathmiya-family-memory-engine.onrender.com
+(Note: hosted on Render Free tier — first load may take ~30–50s to wake up.)
+
 ### Pre-Seeded Demo Accounts *(1-Click Inside Sign In)*
 | Role | Email | Password |
 |---|---|---|
