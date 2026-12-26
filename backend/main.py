@@ -41,8 +41,10 @@ from database import (
     get_user_stats,
     init_db,
     insert_claims,
+    insert_document,
     insert_interview,
     list_claims,
+    list_documents,
     list_entity_links,
     list_events,
     list_interviews,
@@ -371,6 +373,7 @@ def get_dossier(event_id: str = EVENT_ID):
     return {
         "dossier": reconcile_event(event_id),
         "events": list_events(),
+        "documents": list_documents(event_id),
         "speakers": list_speakers(),
         "interviews": list_interviews(),
         "audit_log": get_audit_log(20),
@@ -546,6 +549,128 @@ async def transcribe_snippet(
         "language_code": stt.get("language_code", language_code),
         "model": stt.get("model", "saaras:v4"),
     }
+
+
+def _ensure_document_speaker() -> None:
+    if not get_speaker("primary_document"):
+        upsert_speaker({
+            "speaker_id": "primary_document",
+            "display_name": "Primary Document Record",
+            "telugu_label": "ప్రాథమిక పత్ర సాక్ష్యం",
+            "relation": "Official Record / Certificate",
+            "birth_year": None,
+            "role_note": "Parsed physical family record (School Certificate, Ration Card, Wedding Invite) via Sarvam Document AI.",
+            "color": "#046a38",
+        })
+
+
+@app.post("/api/documents/upload")
+async def upload_primary_document(
+    file: UploadFile = File(...),
+    title: str = Form("Scanned Family Certificate"),
+    doc_type: str = Form("certificate"),
+    language_code: str = Form("te-IN"),
+    event_id: str = Form(EVENT_ID),
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
+    """Parse a scanned certificate / ration card / invite with Sarvam Document AI and triangulate claims!"""
+    content = await file.read()
+    filename = Path(file.filename or "certificate.pdf").name
+    parsed = sarvam_service.parse_document(
+        file_bytes=content,
+        filename=filename,
+        content_type=file.content_type or "application/pdf",
+        language_code=language_code,
+    )
+    if not parsed.get("ok"):
+        return JSONResponse(status_code=200, content={"ok": False, "document_parse": parsed})
+
+    text = parsed["extracted_text"]
+    doc_id = f"DOC-{uuid.uuid4().hex[:5].upper()}"
+    name, role = _actor(user)
+    _ensure_document_speaker()
+
+    from temporal_resolver import parse_year_interval
+    yr = parse_year_interval(text)
+    extracted_year = yr["label"] if yr else None
+
+    insert_document({
+        "doc_id": doc_id,
+        "event_id": event_id or EVENT_ID,
+        "title": title,
+        "doc_type": doc_type,
+        "filename": filename,
+        "extracted_text": text[:2000],
+        "extracted_year": extracted_year,
+        "engine": parsed.get("model", "doc-ai:v1/parse"),
+        "uploaded_by": name,
+        "is_sample": False,
+    })
+
+    ing = _ingest_interview_pipeline(
+        interview_id=f"IV-{doc_id}",
+        speaker_id="primary_document",
+        title=f"[Document] {title}",
+        transcript=text[:1500],
+        language=language_code,
+        translation_en=text[:1500],
+        source_audio=filename,
+        actor_name=name,
+        actor_role=role,
+        event_id=event_id or EVENT_ID,
+    )
+    log_audit("DOCUMENT_PARSED", doc_id, f"Primary document '{title}' parsed via {parsed.get('model')} (year={extracted_year}).", name, role)
+    return {
+        "ok": True,
+        "doc_id": doc_id,
+        "extracted_year": extracted_year,
+        "extracted_text": text[:1000],
+        "engine": parsed.get("model", "doc-ai:v1/parse"),
+        "claims_extracted": ing["claims_extracted"],
+        "dossier": ing["dossier"],
+    }
+
+
+@app.post("/api/documents/demo-certificate")
+def attach_demo_certificate(
+    event_id: str = Form(EVENT_ID),
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
+    """Attach a clearly labelled synthetic 1987 School Admission Certificate to demonstrate oral+document triangulation."""
+    doc_id = "DOC-TC1987"
+    sample_text = (
+        "GOVT. HIGH SCHOOL, VIJAYAWADA — ADMISSION REGISTER EXTRACT (SYNTHETIC DEMO RECORD). "
+        "Student: Padma. Admitted to Class 4 in February 1987 after transfer from Guntur district "
+        "following railway service transfer and 1986 Godavari flood crop loss."
+    )
+    name, role = _actor(user)
+    _ensure_document_speaker()
+    insert_document({
+        "doc_id": doc_id,
+        "event_id": event_id or EVENT_ID,
+        "title": "1987 School Admission Register — Vijayawada (Sample)",
+        "doc_type": "school_certificate",
+        "filename": "synthetic_tc_1987.pdf",
+        "extracted_text": sample_text,
+        "extracted_year": "1987",
+        "engine": "synthetic_sample_doc",
+        "uploaded_by": name,
+        "is_sample": True,
+    })
+    ing = _ingest_interview_pipeline(
+        interview_id=f"IV-{doc_id}",
+        speaker_id="primary_document",
+        title="[Primary Document] 1987 School Admission Register",
+        transcript=sample_text,
+        language="en-IN",
+        translation_en=sample_text,
+        source_audio="synthetic_tc_1987.pdf",
+        actor_name=name,
+        actor_role=role,
+        event_id=event_id or EVENT_ID,
+    )
+    log_audit("DOCUMENT_ATTACHED", doc_id, "Synthetic 1987 school certificate attached for oral+document triangulation.", name, role)
+    return {"ok": True, "doc_id": doc_id, "dossier": ing["dossier"], "documents": list_documents(event_id or EVENT_ID)}
 
 
 @app.post("/api/translate")

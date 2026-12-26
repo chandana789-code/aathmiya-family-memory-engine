@@ -141,6 +141,20 @@ def init_db() -> None:
                 created_at TEXT NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS documents (
+                doc_id TEXT PRIMARY KEY,
+                event_id TEXT NOT NULL,
+                title TEXT NOT NULL,
+                doc_type TEXT DEFAULT 'certificate',
+                filename TEXT NOT NULL,
+                extracted_text TEXT NOT NULL,
+                extracted_year TEXT,
+                engine TEXT DEFAULT 'doc-ai:v1/parse',
+                uploaded_by TEXT DEFAULT 'Guest Demo',
+                is_sample INTEGER DEFAULT 0,
+                created_at TEXT NOT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS sessions (
                 token TEXT PRIMARY KEY,
                 user_id TEXT NOT NULL,
@@ -184,11 +198,53 @@ def get_audit_log(limit: int = 25) -> List[Dict[str, Any]]:
 
 def clear_all_data(keep_users: bool = True) -> None:
     with get_conn() as conn:
-        for table in ("audit_log", "questions", "entity_links", "claims", "interviews", "speakers", "events"):
+        for table in ("audit_log", "questions", "entity_links", "claims", "interviews", "speakers", "documents", "events"):
             conn.execute(f"DELETE FROM {table}")
         if not keep_users:
             conn.execute("DELETE FROM sessions")
             conn.execute("DELETE FROM users")
+
+
+# ── Primary Evidence Documents (Sarvam Document AI) ───────────────────────────
+def insert_document(d: Dict[str, Any]) -> None:
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT OR REPLACE INTO documents
+            (doc_id, event_id, title, doc_type, filename, extracted_text, extracted_year, engine, uploaded_by, is_sample, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                d["doc_id"],
+                d["event_id"],
+                d["title"].strip(),
+                d.get("doc_type", "certificate"),
+                d.get("filename", "document.pdf"),
+                d["extracted_text"].strip(),
+                d.get("extracted_year"),
+                d.get("engine", "doc-ai:v1/parse"),
+                d.get("uploaded_by", "Guest Demo"),
+                1 if d.get("is_sample") else 0,
+                d.get("created_at", datetime.now(timezone.utc).isoformat()),
+            ),
+        )
+
+
+def list_documents(event_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    with get_conn() as conn:
+        if event_id:
+            rows = conn.execute(
+                "SELECT * FROM documents WHERE event_id = ? ORDER BY created_at DESC",
+                (event_id,),
+            ).fetchall()
+        else:
+            rows = conn.execute("SELECT * FROM documents ORDER BY created_at DESC").fetchall()
+    out = []
+    for r in rows:
+        d = dict(r)
+        d["is_sample"] = bool(d.get("is_sample"))
+        out.append(d)
+    return out
 
 
 # ── Multi-Event Family Archive ────────────────────────────────────────────────

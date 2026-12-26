@@ -1,4 +1,15 @@
+"""Verified Sarvam AI API Service Layer.
 
+Integrates the four core Sarvam AI products for AATHMIYA:
+  1. Saaras v4          — Speech-to-Text (transcribe / codemix / translate / translit)
+  2. Sarvam-105B        — Chat Completions v2 (structured claim extraction & reasoning)
+  3. Mayura / Translate — Telugu <-> English translation (conversational & formal)
+  4. Bulbul v4 Flash    — Text-to-Speech (spoken Telugu follow-up questions)
+
+When SARVAM_API_KEY is not configured (or AATHMIYA_DEMO_MODE=true), every method
+fails safely and reports `mode: "demo_fallback"` so the UI always stays live and
+transparent during hackathon judging.
+"""
 from __future__ import annotations
 
 import base64
@@ -37,6 +48,7 @@ class SarvamService:
                 "translate_conversational": "mayura:v1",
                 "translate_formal": "sarvam-translate:v1",
                 "tts": "bulbul:v4-flash",
+                "doc_ai": "doc-ai:v1/parse",
             },
         }
 
@@ -46,7 +58,7 @@ class SarvamService:
             h["Content-Type"] = "application/json"
         return h
 
-    # ── 1. Speech-to-Text: Saaras v4 ───
+    # ── 1. Speech-to-Text: Saaras v4 ──────────────────────────────────────────
     def transcribe_audio(
         self,
         file_obj: BinaryIO,
@@ -210,7 +222,7 @@ class SarvamService:
                 "note": str(e),
             }
 
-    # ── 4. Text-to-Speech: Bulbul v4 Flash ──
+    # ── 4. Text-to-Speech: Bulbul v4 Flash ────────────────────────────────────
     def text_to_speech(
         self,
         text: str,
@@ -277,6 +289,118 @@ class SarvamService:
                 "mode": "browser_fallback",
                 "model": "bulbul:v4-flash",
                 "note": str(e),
+            }
+
+    # ── 5. Document AI: Sarvam Vision Parse (/doc-ai/v1/job/parse) ────────────
+    def parse_document(
+        self,
+        file_bytes: bytes,
+        filename: str,
+        content_type: str = "application/pdf",
+        language_code: str = "te-IN",
+    ) -> Dict[str, Any]:
+        """Parse a scanned certificate, ration card, or wedding invite via Sarvam Document AI v1."""
+        import time
+
+        # Allow plain text uploads directly in any mode
+        if content_type.startswith("text/") or filename.lower().endswith(".txt"):
+            return {
+                "ok": True,
+                "mode": "text_direct",
+                "model": "plain_text",
+                "extracted_text": file_bytes.decode("utf-8", errors="replace").strip(),
+            }
+
+        if not self.is_live:
+            return {
+                "ok": False,
+                "mode": "demo_fallback",
+                "model": "doc-ai:v1/parse",
+                "error": "SARVAM_API_KEY not configured for live Document AI. Use the Sample 1987 Certificate button or paste the certificate text.",
+            }
+
+        request_meta = json.dumps({
+            "job_parameters": {
+                "language": language_code,
+                "output_format": "md",
+            }
+        })
+        try:
+            with httpx.Client(timeout=45.0) as http:
+                submit = http.post(
+                    f"{SARVAM_BASE}/doc-ai/v1/job/parse",
+                    headers=self._headers(json_body=False),
+                    files={"file": (filename, file_bytes, content_type)},
+                    data={"request": request_meta},
+                )
+                if submit.status_code >= 400:
+                    return {
+                        "ok": False,
+                        "mode": "demo_fallback",
+                        "model": "doc-ai:v1/parse",
+                        "error": f"Document AI submit error ({submit.status_code}): {submit.text[:240]}",
+                    }
+                job_id = submit.json().get("job_id")
+                if not job_id:
+                    return {
+                        "ok": False,
+                        "mode": "demo_fallback",
+                        "model": "doc-ai:v1/parse",
+                        "error": "Document AI did not return a job_id.",
+                    }
+
+                # Poll presigned download URL (409 means still processing)
+                download_url = None
+                for _ in range(10):
+                    time.sleep(2.0)
+                    poll = http.get(
+                        f"{SARVAM_BASE}/doc-ai/v1/job/{job_id}/download-url",
+                        headers=self._headers(json_body=False),
+                    )
+                    if poll.status_code == 200:
+                        download_url = poll.json().get("url")
+                        break
+                    if poll.status_code == 409:
+                        continue
+                    return {
+                        "ok": False,
+                        "mode": "demo_fallback",
+                        "model": "doc-ai:v1/parse",
+                        "job_id": job_id,
+                        "error": f"Document AI poll error ({poll.status_code}): {poll.text[:200]}",
+                    }
+
+                if not download_url:
+                    return {
+                        "ok": False,
+                        "mode": "processing_timeout",
+                        "model": "doc-ai:v1/parse",
+                        "job_id": job_id,
+                        "error": f"Document AI job {job_id} is still processing. Please try again in a few seconds or paste extracted text.",
+                    }
+
+                dl = http.get(download_url, timeout=30.0)
+                if dl.status_code >= 400:
+                    return {
+                        "ok": False,
+                        "mode": "demo_fallback",
+                        "model": "doc-ai:v1/parse",
+                        "job_id": job_id,
+                        "error": f"Failed to download parsed document ({dl.status_code}).",
+                    }
+                return {
+                    "ok": True,
+                    "mode": "sarvam_live",
+                    "model": "doc-ai:v1/parse",
+                    "job_id": job_id,
+                    "extracted_text": dl.text.strip(),
+                }
+        except Exception as e:
+            return {
+                "ok": False,
+                "mode": "demo_fallback",
+                "model": "doc-ai:v1/parse",
+                "error": str(e),
             }
 
 

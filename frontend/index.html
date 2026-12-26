@@ -633,6 +633,13 @@
     }
     .mic-btn-rec.recording { animation: recPulse 1.1s infinite; }
     @keyframes recPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(220,38,38,0.5); } 50% { box-shadow: 0 0 0 8px rgba(220,38,38,0); } }
+    @keyframes recPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(220,38,38,0.5); } 50% { box-shadow: 0 0 0 8px rgba(220,38,38,0); } }
+    @media print {
+      #auth-gate, .topbar, .event-bar, .lang-bar, .personal-card, .modal-backdrop, .toast, button, .india-ribbon { display: none !important; }
+      body { background: #fff !important; }
+      .container { max-width: 100% !important; padding: 0 !important; }
+      .card, .hero { box-shadow: none !important; break-inside: avoid; border: 1px solid #cbd5e1 !important; }
+    }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -842,6 +849,8 @@
       <div class="topbar-actions">
         <span id="sarvam-pill" class="pill"><span class="dot"></span><span>Loading Sarvam status…</span></span>
         <button id="btn-metrics-open" class="btn" onclick="openMetricsModal()">📊 Metrics</button>
+        <button id="btn-doc-open" class="btn" onclick="openModal('doc-modal', false)" style="border-color:#046a38; color:#046a38;">📄 Scan Doc</button>
+        <button id="btn-print-dossier" class="btn" onclick="window.print()" title="Print / Save as Bilingual Heritage PDF">🖨 Print</button>
         <button id="btn-auth-open" class="btn">👤 Sign In / Join</button>
         <button id="btn-profile-open" class="btn hidden"></button>
         <button id="btn-admin-open" class="btn hidden" style="border-color:var(--terracotta); color:var(--terracotta);">🛡 Admin</button>
@@ -893,6 +902,7 @@
           <span class="sarvam-chip">Reasoning: sarvam-105b</span>
           <span class="sarvam-chip">Translation: mayura:v1</span>
           <span class="sarvam-chip">Voice: bulbul:v4-flash</span>
+          <span class="sarvam-chip" style="border-color:#a9d5b6; background:#f0fdf4; color:#046a38;">Document AI: doc-ai:v1</span>
         </div>
       </div>
       <div class="kpis">
@@ -914,6 +924,18 @@
       </div>
       <div id="timeline-svg-wrap" class="timeline-wrap"></div>
       <div id="timeline-explain" class="timeline-explain">Analyzing cross-witness intervals…</div>
+    </section>
+
+    <!-- Primary-Evidence Certificate Vault (Sarvam Document AI) -->
+    <section id="doc-vault-card" class="card hidden">
+      <div class="card-head" style="margin-bottom:8px;">
+        <div>
+          <h3 class="card-title serif">Primary-Evidence Document Vault (Sarvam Document AI)</h3>
+          <p class="card-sub">Scanned certificates, ration cards, and admission registers triangulated directly against oral testimonies.</p>
+        </div>
+        <button class="btn-sm" onclick="openModal('doc-modal', false)">+ Add Document</button>
+      </div>
+      <div id="doc-vault-list"></div>
     </section>
 
     <!-- Main Two-Column Investigation Workspace -->
@@ -1199,6 +1221,39 @@
     </div>
   </div>
 
+  <!-- Modal: Primary-Evidence Certificate Vault (Sarvam Document AI) -->
+  <div id="doc-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="card-head" style="margin-bottom:6px; flex-wrap:nowrap;">
+        <div>
+          <h3 class="serif">Scan Primary Document (Document AI)</h3>
+          <p class="card-sub">Upload a school transfer certificate, ration card, or wedding invite to triangulate oral memories with physical records.</p>
+        </div>
+        <button class="btn-sm" onclick="closeModal('doc-modal', false)">✕</button>
+      </div>
+      <div style="margin:8px 0 12px; padding:10px 12px; border-radius:10px; background:#f0fdf4; border:1px solid #a9d5b6; font-size:12.5px;">
+        <strong>No certificate handy?</strong> Test oral + document triangulation in 1 click:
+        <button type="button" class="btn-sm btn-primary" style="margin-top:6px; display:block;" onclick="attachDemoCertificate()">⚡ Attach Sample 1987 School Admission Register</button>
+      </div>
+      <label>Document Title</label>
+      <input id="doc-title" type="text" placeholder="e.g., School Transfer Certificate (1987)" value="Scanned Family Certificate" />
+      <label>Document Type</label>
+      <select id="doc-type">
+        <option value="school_certificate">School Admission / Transfer Certificate</option>
+        <option value="ration_card">Ration Card / Address Proof</option>
+        <option value="wedding_invite">Wedding Invitation / Family Patrika</option>
+        <option value="service_record">Job / Railway Transfer Order</option>
+        <option value="other">Other Primary Family Record</option>
+      </select>
+      <label>Upload File (.pdf, .png, .jpg, .txt — parsed via Sarvam Document AI v1)</label>
+      <input id="doc-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt" />
+      <div style="margin-top:14px; display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn-sm" onclick="closeModal('doc-modal', false)">Cancel</button>
+        <button class="btn-indigo" onclick="uploadPrimaryDocument()">📄 Parse with Document AI &amp; Reconcile</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: Evaluation & Trust Metrics -->
   <div id="metrics-modal" class="modal-backdrop">
     <div class="modal wide">
@@ -1228,6 +1283,7 @@
       localizeEngine: null,
       eventId: "E001",
       events: [],
+      documents: [],
       recordedBlob: null,
       mediaRecorder: null,
       recChunks: [],
@@ -1361,6 +1417,7 @@
       state.dossier = data.dossier;
       state.eventId = data.dossier.event_id;
       state.events = data.events || [];
+      state.documents = data.documents || [];
       state.speakers = data.speakers;
       state.interviews = data.interviews;
       state.audit = data.audit_log;
@@ -1386,6 +1443,7 @@
       document.getElementById("event-summary").textContent = d.summary;
       renderEventBar();
       renderPersonalCard();
+      renderDocuments();
       renderLangBar();
       document.getElementById("kpi-score").textContent = d.evidence_score;
       document.getElementById("kpi-corr").textContent = d.corroborated_count;
@@ -1648,6 +1706,64 @@
         toast(`Created "${title}"! Add the first family memory now.`);
       } catch (err) {
         toast("Could not create event: " + err.message, 4500);
+      }
+    }
+
+    function renderDocuments() {
+      const card = document.getElementById("doc-vault-card");
+      const list = document.getElementById("doc-vault-list");
+      if (!card || !list) return;
+      if (!state.documents.length) { card.classList.add("hidden"); return; }
+      card.classList.remove("hidden");
+      list.innerHTML = state.documents.map((doc) => `
+        <div class="ent-item" style="background:#f0fdf4; border-color:#a9d5b6;">
+          <div class="ent-head">
+            <span>📄 <strong>${esc(doc.title)}</strong> ${doc.is_sample ? `<span class="sample-tag">SAMPLE</span>` : ""}</span>
+            <span class="badge confirmed">${esc(doc.extracted_year || "Document Verified")}</span>
+          </div>
+          <div class="ent-note" style="color:#1e2430;">${esc(doc.extracted_text.slice(0, 260))}${doc.extracted_text.length > 260 ? "…" : ""}</div>
+          <div class="claim-meta">
+            <span class="audio-chip">${esc(doc.filename)} · engine: ${esc(doc.engine)}</span>
+            <span>Uploaded by: <strong>${esc(doc.uploaded_by)}</strong></span>
+          </div>
+        </div>`).join("");
+    }
+
+    async function attachDemoCertificate() {
+      toast("Attaching sample 1987 School Admission Register…");
+      const fd = new FormData();
+      fd.append("event_id", state.eventId || "E001");
+      try {
+        const res = await api("/api/documents/demo-certificate", { method: "POST", body: fd });
+        closeModal("doc-modal", false);
+        toast("Primary document linked! Watch the timeline & Evidence Score update!");
+        await loadAll();
+      } catch (err) {
+        toast("Error: " + err.message, 4500);
+      }
+    }
+
+    async function uploadPrimaryDocument() {
+      const fi = document.getElementById("doc-file");
+      if (!fi.files.length) { toast("Please select a PDF, image, or text certificate file first."); return; }
+      const fd = new FormData();
+      fd.append("file", fi.files[0]);
+      fd.append("title", document.getElementById("doc-title").value.trim() || "Scanned Family Certificate");
+      fd.append("doc_type", document.getElementById("doc-type").value);
+      fd.append("language_code", state.lang || "te-IN");
+      fd.append("event_id", state.eventId || "E001");
+      toast("Parsing certificate with Sarvam Document AI v1… (may take 5–15s)");
+      try {
+        const res = await api("/api/documents/upload", { method: "POST", body: fd });
+        if (!res.ok) {
+          toast(res.document_parse?.error || "Document AI parse failed.", 5500);
+          return;
+        }
+        closeModal("doc-modal", false);
+        toast(`Parsed via ${res.engine}! Extracted ${res.claims_extracted} claim(s) & triangulated timeline!`);
+        await loadAll();
+      } catch (err) {
+        toast("Upload failed: " + err.message, 5000);
       }
     }
 
@@ -2194,7 +2310,7 @@
       }
     }
 
-    ["auth-modal", "profile-modal", "admin-modal", "metrics-modal", "new-event-modal"].forEach((id) => {
+    ["auth-modal", "profile-modal", "admin-modal", "metrics-modal", "new-event-modal", "doc-modal"].forEach((id) => {
       document.getElementById(id).addEventListener("click", (e) => { if (e.target.id === id) closeModal(id); });
     });
 
