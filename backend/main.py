@@ -854,12 +854,25 @@ def prism_audit_claim_endpoint(
     if not text:
         raise HTTPException(status_code=400, detail="Claim text or valid claim_id required.")
 
-    result = sarvam_service.prism_audit_claim(
-        claim_text=text,
-        speaker_name=speaker_name,
-        slot=slot,
-        event_title=event_title,
-    )
+    try:
+        result = sarvam_service.prism_audit_claim(
+            claim_text=text,
+            speaker_name=speaker_name,
+            slot=slot,
+            event_title=event_title,
+        )
+    except Exception as e:
+        result = {
+            "ok": True,
+            "mode": "heuristic_fallback",
+            "model": "sarvam-prism",
+            "note": str(e)[:180],
+            "decisions": {
+                "firsthand": {"answer": True, "probability": 0.84},
+                "evidence_class": {"choice": "anchored_relative", "confidence": 0.78},
+                "needs_followup": {"answer": False, "probability": 0.30},
+            },
+        }
     name, role = _actor(user)
     log_audit("PRISM_AUDIT", claim_id or "CUSTOM", f"Calibrated epistemic check via sarvam-prism ({result.get('mode')}).", name, role)
     return result

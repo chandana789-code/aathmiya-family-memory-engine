@@ -458,12 +458,21 @@ class SarvamService:
                 if r.status_code < 400:
                     data = r.json()
                     ans = data.get("answers") or {}
-                    fh_p = float((ans.get("firsthand") or {}).get("noul", 0.5))
-                    fu_p = float((ans.get("needs_followup") or {}).get("noul", 0.5))
+                    def _safe_float(val, default=0.5):
+                        try:
+                            if isinstance(val, dict):
+                                return float(val.get("probability", val.get("noul", default)))
+                            return float(val)
+                        except Exception:
+                            return default
+                    fh_raw = ans.get("firsthand") or {}
+                    fu_raw = ans.get("needs_followup") or {}
+                    fh_p = _safe_float(fh_raw.get("noul", fh_raw) if isinstance(fh_raw, dict) else fh_raw, 0.5)
+                    fu_p = _safe_float(fu_raw.get("noul", fu_raw) if isinstance(fu_raw, dict) else fu_raw, 0.5)
                     ev_obj = ans.get("evidence_class") or {}
-                    ev_choice = ev_obj.get("choice", "anchored_relative")
-                    ev_probs = ev_obj.get("probabilities") or {}
-                    ev_conf = float(ev_probs.get(ev_choice, 0.75))
+                    ev_choice = ev_obj.get("choice", "anchored_relative") if isinstance(ev_obj, dict) else "anchored_relative"
+                    ev_probs = ev_obj.get("probabilities") if isinstance(ev_obj, dict) and isinstance(ev_obj.get("probabilities"), dict) else {}
+                    ev_conf = _safe_float(ev_probs.get(ev_choice, 0.78), 0.78)
                     return {
                         "ok": True,
                         "mode": "sarvam_live",
