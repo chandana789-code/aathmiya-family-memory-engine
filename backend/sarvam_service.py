@@ -433,8 +433,13 @@ class SarvamService:
                 },
                 "evidence_class": {
                     "type": "choice",
-                    "options": ["strong_direct", "anchored_relative", "hearsay_indirect", "vague_uncertain"],
                     "instructions": "Classify the evidentiary grounding of this oral-history claim.",
+                    "criteria": {
+                        "strong_direct": "Explicitly states a specific year, place, or firsthand fact directly experienced",
+                        "anchored_relative": "References a school grade, festival, or historical event anchor to date the memory",
+                        "hearsay_indirect": "Repeats what another relative said rather than direct personal observation",
+                        "vague_uncertain": "Unclear, incomplete, or explicitly unsure phrasing",
+                    },
                 },
                 "needs_followup": {
                     "type": "noul",
@@ -452,12 +457,24 @@ class SarvamService:
                     )
                 if r.status_code < 400:
                     data = r.json()
+                    ans = data.get("answers") or {}
+                    fh_p = float((ans.get("firsthand") or {}).get("noul", 0.5))
+                    fu_p = float((ans.get("needs_followup") or {}).get("noul", 0.5))
+                    ev_obj = ans.get("evidence_class") or {}
+                    ev_choice = ev_obj.get("choice", "anchored_relative")
+                    ev_probs = ev_obj.get("probabilities") or {}
+                    ev_conf = float(ev_probs.get(ev_choice, 0.75))
                     return {
                         "ok": True,
                         "mode": "sarvam_live",
                         "model": "sarvam-prism",
                         "endpoint": "/v2/systemone",
-                        "raw": data,
+                        "decisions": {
+                            "firsthand": {"answer": fh_p >= 0.5, "probability": round(fh_p, 4)},
+                            "evidence_class": {"choice": ev_choice, "confidence": round(ev_conf, 4), "probabilities": ev_probs},
+                            "needs_followup": {"answer": fu_p >= 0.5, "probability": round(fu_p, 4)},
+                        },
+                        "usage": data.get("usage"),
                     }
                 live_err = f"Prism returned {r.status_code}: {r.text[:180]}"
             except Exception as e:
