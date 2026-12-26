@@ -157,8 +157,9 @@
 
     /* Main Grid */
     .grid {
-      display: grid; grid-template-columns: 1.32fr 0.98fr; gap: 20px; align-items: start;
+      display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.98fr); gap: 20px; align-items: start;
     }
+    .grid > *, .card, .q-card, .claim-item, .slot-card { min-width: 0; overflow-wrap: break-word; }
     @media (max-width: 1020px) { .grid { grid-template-columns: 1fr; } }
 
     /* Status Badges */
