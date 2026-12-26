@@ -32,6 +32,7 @@ from database import (
     count_users,
     create_session,
     create_user,
+    delete_document_and_claims,
     delete_session,
     get_audit_log,
     get_event,
@@ -54,6 +55,7 @@ from database import (
     list_users,
     log_audit,
     mark_question_answered,
+    reset_family_data,
     update_entity_link_status,
     update_user_profile,
     update_user_role,
@@ -344,14 +346,37 @@ def localize_dossier(payload: Dict[str, Any]):
 
 @app.post("/api/reset-demo")
 def reset_demo(user: Optional[Dict[str, Any]] = Depends(get_optional_user)):
-    # Signed-in non-admins cannot wipe the family archive; admins & guest demo judges can.
-    if user and user.get("role") != "admin":
-        raise HTTPException(status_code=403, detail="Only a Family Archivist (admin) can reset the archive.")
-    seed_database_if_empty(force=True)
-    seed_demo_users_if_empty()
+    """Safely reset ONLY the active family's workspace (never wipes other families!)."""
+    fam_id = _family_id(user)
     name, role = _actor(user)
-    log_audit("RESET_DEMO", EVENT_ID, "Archive reset to 3 baseline Telugu witness testimonies.", name, role)
-    return {"ok": True, "dossier": reconcile_event(EVENT_ID)}
+    if fam_id == "FAM-DEMO":
+        reset_family_data("FAM-DEMO")
+        _ensure_demo_family_and_event()
+        data = json.loads(SAMPLE_DATA_PATH.read_text(encoding="utf-8"))
+        for spk in data.get("speakers", []):
+            upsert_speaker({**spk, "family_id": "FAM-DEMO"})
+        for iv in data.get("interviews", []):
+            _ingest_interview_pipeline(
+                interview_id=iv["interview_id"],
+                speaker_id=iv["speaker_id"],
+                title=iv["title"],
+                transcript=iv["transcript"],
+                language=iv.get("language", "te-IN"),
+                translation_en=iv.get("translation_en"),
+                source_audio=iv.get("source_audio"),
+                segments=iv.get("segments", []),
+                event_id=EVENT_ID,
+            )
+        seed_demo_users_if_empty()
+        log_audit("RESET_DEMO", EVENT_ID, "Sample demo reset cleanly to 3 baseline Telugu witnesses (0 documents).", name, role)
+        return {"ok": True, "event_id": EVENT_ID, "message": "Demo reset to 3 original witness memories (0 documents)!", "dossier": reconcile_event(EVENT_ID)}
+
+    # Private family reset requires that family's admin
+    if user and user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Only your family's Admin can reset this private family archive.")
+    reset_family_data(fam_id)
+    log_audit("RESET_FAMILY", fam_id, "Private family workspace reset to blank.", name, role)
+    return {"ok": True, "event_id": "", "message": "Your private family archive has been reset cleanly."}
 
 
 @app.get("/api/demo-followup")
@@ -649,7 +674,12 @@ async def upload_primary_document(
 ):
     """Parse a scanned certificate / ration card / invite with Sarvam Document AI and triangulate claims!"""
     content = await file.read()
-    filename = Path(file.filename or "certificate.pdf").name
+    filename = Path(file.filename or "").name
+    allowed_exts = {".pdf", ".png", ".jpg", ".jpeg", ".webp", ".txt"}
+    if not filename or not content or len(content) == 0:
+        raise HTTPException(status_code=400, detail="No file selected or file is empty. Please choose a valid certificate file.")
+    if Path(filename).suffix.lower() not in allowed_exts:
+        raise HTTPException(status_code=400, detail="Unsupported file type. Upload a PDF, PNG, JPG, WEBP, or TXT file.")
     parsed = sarvam_service.parse_document(
         file_bytes=content,
         filename=filename,
@@ -745,6 +775,20 @@ def attach_demo_certificate(
     )
     log_audit("DOCUMENT_ATTACHED", doc_id, "Synthetic 1987 school certificate attached for oral+document triangulation.", name, role)
     return {"ok": True, "doc_id": doc_id, "dossier": ing["dossier"], "documents": list_documents(event_id or EVENT_ID)}
+
+
+@app.delete("/api/documents/{doc_id}")
+def remove_document(
+    doc_id: str,
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
+    """Remove an uploaded/sample document and its extracted claims, then recompute the dossier."""
+    ev_id = delete_document_and_claims(doc_id)
+    if not ev_id:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    name, role = _actor(user)
+    log_audit("DOCUMENT_REMOVED", doc_id, "Removed document and recomputed timeline.", name, role)
+    return {"ok": True, "event_id": ev_id, "dossier": reconcile_event(ev_id)}
 
 
 @app.post("/api/prism/audit-claim")

@@ -1537,16 +1537,12 @@
       <div class="card-head" style="margin-bottom:6px; flex-wrap:nowrap;">
         <div>
           <h3 class="serif">Scan Primary Document (Document AI)</h3>
-          <p class="card-sub">Upload a school transfer certificate, ration card, or wedding invite to triangulate oral memories with physical records.</p>
+          <p class="card-sub">Upload a real PDF, image, or TXT certificate to triangulate oral memories with physical records.</p>
         </div>
-        <button class="btn-sm" onclick="closeModal('doc-modal', false)">✕</button>
-      </div>
-      <div style="margin:8px 0 12px; padding:10px 12px; border-radius:10px; background:#f0fdf4; border:1px solid #a9d5b6; font-size:12.5px;">
-        <strong>No certificate handy?</strong> Test oral + document triangulation in 1 click:
-        <button type="button" class="btn-sm btn-primary" style="margin-top:6px; display:block;" onclick="attachDemoCertificate()">⚡ Attach Sample 1987 School Admission Register</button>
+        <button class="btn-sm" onclick="closeDocModal()">✕</button>
       </div>
       <label>Document Title</label>
-      <input id="doc-title" type="text" placeholder="e.g., School Transfer Certificate (1987)" value="Scanned Family Certificate" />
+      <input id="doc-title" type="text" placeholder="e.g., School Transfer Certificate (1987)" />
       <label>Document Type</label>
       <select id="doc-type">
         <option value="school_certificate">School Admission / Transfer Certificate</option>
@@ -1555,11 +1551,15 @@
         <option value="service_record">Job / Railway Transfer Order</option>
         <option value="other">Other Primary Family Record</option>
       </select>
-      <label>Upload File (.pdf, .png, .jpg, .txt — parsed via Sarvam Document AI v1)</label>
+      <label>Upload File (.pdf, .png, .jpg, .webp, .txt — parsed via Sarvam Document AI v1)</label>
       <input id="doc-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt" />
-      <div style="margin-top:14px; display:flex; justify-content:flex-end; gap:8px;">
-        <button class="btn-sm" onclick="closeModal('doc-modal', false)">Cancel</button>
-        <button class="btn-indigo" onclick="uploadPrimaryDocument()">📄 Parse with Document AI &amp; Reconcile</button>
+      <div id="doc-error" class="gate-error hidden"></div>
+      <div style="margin-top:14px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn-sm" onclick="attachDemoCertificate()" title="Optional synthetic file for testing only">Use sample 1987 cert instead</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-sm" onclick="closeDocModal()">Cancel</button>
+          <button class="btn-indigo" onclick="uploadPrimaryDocument()">📄 Upload &amp; Scan Document</button>
+        </div>
       </div>
     </div>
   </div>
@@ -2060,6 +2060,22 @@
       }
     }
 
+    function closeDocModal() {
+      const fi = document.getElementById("doc-file");
+      const err = document.getElementById("doc-error");
+      if (fi) fi.value = "";
+      if (err) { err.classList.add("hidden"); err.textContent = ""; }
+      closeModal("doc-modal", false);
+    }
+
+    function showDocError(msg) {
+      const err = document.getElementById("doc-error");
+      if (!err) { toast(msg, 4500); return; }
+      if (!msg) { err.classList.add("hidden"); err.textContent = ""; return; }
+      err.textContent = msg;
+      err.classList.remove("hidden");
+    }
+
     function renderDocuments() {
       const card = document.getElementById("doc-vault-card");
       const list = document.getElementById("doc-vault-list");
@@ -2070,7 +2086,10 @@
         <div class="ent-item" style="background:#f0fdf4; border-color:#a9d5b6;">
           <div class="ent-head">
             <span>📄 <strong>${esc(doc.title)}</strong> ${doc.is_sample ? `<span class="sample-tag">SAMPLE</span>` : ""}</span>
-            <span class="badge confirmed">${esc(doc.extracted_year || "Document Verified")}</span>
+            <span style="display:flex; gap:6px; align-items:center;">
+              <span class="badge confirmed">${esc(doc.extracted_year || "Document Verified")}</span>
+              <button class="btn-sm" style="padding:2px 8px; font-size:11px; color:#9a3412;" onclick="removeDocument('${esc(doc.doc_id)}')">🗑 Remove</button>
+            </span>
           </div>
           <div class="ent-note" style="color:#1e2430;">${esc(doc.extracted_text.slice(0, 260))}${doc.extracted_text.length > 260 ? "…" : ""}</div>
           <div class="claim-meta">
@@ -2080,41 +2099,61 @@
         </div>`).join("");
     }
 
+    async function removeDocument(docId) {
+      try {
+        await api(`/api/documents/${docId}`, { method: "DELETE" });
+        toast("Document removed and timeline recomputed.");
+        await loadAll();
+      } catch (err) {
+        toast("Could not remove document: " + err.message, 4500);
+      }
+    }
+
     async function attachDemoCertificate() {
-      toast("Attaching sample 1987 School Admission Register…");
+      showDocError("");
+      toast("Attaching optional synthetic 1987 School Admission Register…");
       const fd = new FormData();
       fd.append("event_id", state.eventId || "E001");
       try {
         const res = await api("/api/documents/demo-certificate", { method: "POST", body: fd });
-        closeModal("doc-modal", false);
-        toast("Primary document linked! Watch the timeline & Evidence Score update!");
+        closeDocModal();
+        toast("Sample certificate linked! Watch the timeline & Evidence Score update!");
         await loadAll();
       } catch (err) {
-        toast("Error: " + err.message, 4500);
+        showDocError(err.message);
       }
     }
 
     async function uploadPrimaryDocument() {
+      showDocError("");
       const fi = document.getElementById("doc-file");
-      if (!fi.files.length) { toast("Please select a PDF, image, or text certificate file first."); return; }
+      if (!fi.files || !fi.files.length) {
+        showDocError("Please choose a PDF, PNG, JPG, WEBP, or TXT file first — nothing was uploaded.");
+        return;
+      }
+      const f = fi.files[0];
+      if (!f.size) {
+        showDocError("Selected file is empty (0 bytes). Please choose a valid certificate file.");
+        return;
+      }
       const fd = new FormData();
-      fd.append("file", fi.files[0]);
-      fd.append("title", document.getElementById("doc-title").value.trim() || "Scanned Family Certificate");
+      fd.append("file", f);
+      fd.append("title", document.getElementById("doc-title").value.trim() || f.name);
       fd.append("doc_type", document.getElementById("doc-type").value);
       fd.append("language_code", state.lang || "te-IN");
       fd.append("event_id", state.eventId || "E001");
-      toast("Parsing certificate with Sarvam Document AI v1… (may take 5–15s)");
+      toast("Uploading & parsing with Sarvam Document AI v1…");
       try {
         const res = await api("/api/documents/upload", { method: "POST", body: fd });
         if (!res.ok) {
-          toast(res.document_parse?.error || "Document AI parse failed.", 5500);
+          showDocError(res.document_parse?.error || "Document AI parse failed — please try a TXT file or verify Sarvam key.");
           return;
         }
-        closeModal("doc-modal", false);
+        closeDocModal();
         toast(`Parsed via ${res.engine}! Extracted ${res.claims_extracted} claim(s) & triangulated timeline!`);
         await loadAll();
       } catch (err) {
-        toast("Upload failed: " + err.message, 5000);
+        showDocError("Upload failed: " + err.message);
       }
     }
 
@@ -2575,9 +2614,12 @@
 
     document.getElementById("btn-reset").addEventListener("click", async () => {
       try {
-        await api("/api/reset-demo", { method: "POST" });
-        toast("Demo reset to the 3 initial conflicting Telugu witness accounts.");
-        loadAll();
+        const res = await api("/api/reset-demo", { method: "POST" });
+        state.eventId = res.event_id ?? "";
+        const fi = document.getElementById("doc-file");
+        if (fi) fi.value = "";
+        toast(res.message || "Reset complete!");
+        await loadAll();
       } catch (err) {
         toast(err.message || "Reset failed.", 4500);
       }

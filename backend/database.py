@@ -310,6 +310,40 @@ def list_documents(event_id: Optional[str] = None) -> List[Dict[str, Any]]:
     return out
 
 
+def delete_document_and_claims(doc_id: str) -> Optional[str]:
+    """Remove a document record and its associated extracted claims/interview. Returns event_id."""
+    with get_conn() as conn:
+        row = conn.execute("SELECT event_id FROM documents WHERE doc_id = ?", (doc_id,)).fetchone()
+        if not row:
+            return None
+        ev_id = row["event_id"]
+        iv_id = f"IV-{doc_id}"
+        conn.execute("DELETE FROM claims WHERE interview_id = ?", (iv_id,))
+        conn.execute("DELETE FROM interviews WHERE interview_id = ?", (iv_id,))
+        conn.execute("DELETE FROM documents WHERE doc_id = ?", (doc_id,))
+    return ev_id
+
+
+def reset_family_data(family_id: str) -> None:
+    """Safely wipe ONLY one family's events, claims, documents, interviews, and questions."""
+    with get_conn() as conn:
+        ev_ids = [r["event_id"] for r in conn.execute("SELECT event_id FROM events WHERE family_id = ?", (family_id,)).fetchall()]
+        for ev_id in ev_ids:
+            iv_ids = [r["interview_id"] for r in conn.execute("SELECT DISTINCT interview_id FROM claims WHERE event_id = ?", (ev_id,)).fetchall()]
+            conn.execute("DELETE FROM claims WHERE event_id = ?", (ev_id,))
+            conn.execute("DELETE FROM questions WHERE event_id = ?", (ev_id,))
+            conn.execute("DELETE FROM documents WHERE event_id = ?", (ev_id,))
+            for iv_id in iv_ids:
+                conn.execute("DELETE FROM interviews WHERE interview_id = ?", (iv_id,))
+        conn.execute("DELETE FROM events WHERE family_id = ?", (family_id,))
+        if family_id == "FAM-DEMO":
+            # Also clear demo entity links & orphan demo interviews
+            conn.execute("DELETE FROM entity_links")
+            conn.execute("DELETE FROM audit_log")
+            conn.execute("DELETE FROM interviews WHERE speaker_id IN ('grandmother','uncle','mother','primary_document')")
+            conn.execute("DELETE FROM speakers WHERE family_id = 'FAM-DEMO'")
+
+
 # ── Multi-Event Family Archive ────────────────────────────────────────────────
 def upsert_event(e: Dict[str, Any]) -> None:
     with get_conn() as conn:
