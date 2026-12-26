@@ -117,6 +117,8 @@ Implemented in [`backend/sarvam_service.py`](backend/sarvam_service.py) with ser
 | **Sarvam Prism** (Decisions API) | `sarvam-prism` | `POST /v2/systemone` | Calibrated System-1 probability audit classifying firsthand vs hearsay, evidence class & follow-up need |
 | **Dictate** (Smart Voice Dictation) | `dictate-v1` *(fallback: `saaras:v4`)* | `POST /v2/dictate` | Keyterm-aware elder voice dictation for event titles & notes (cleanly spells Telugu kinship names & places, strips fillers) |
 | **Voice Agents** (Elder Kiosk Mode) | `sarvam-105b-conversations` | `POST /v2/chat/completions` | Bidirectional calm voice-only grandparent interviewer (`Dictate/Saaras → 105B-Conversations → Bulbul`) across 10 languages |
+| **Content Studio** (Heritage Keepsake) | `bulbul:v4-flash` + `sarvam-105b` | `POST /api/content-studio/generate` | Turns an event dossier, preserved disagreements & certificates into a narrated bilingual Family Heritage Audio Keepsake (playable + downloadable script, matching Sarvam Content Studio's script → voice pipeline) |
+| **Cowork** (Family Research Board) | Agent Brief (`indus.sarvam.ai`) | `POST /api/cowork/generate-plan` | Converts missing-memory gaps, disputed dates & proposed aliases into assignable family tasks with WhatsApp handoffs and a ready-to-import Sarvam Cowork Agent Builder brief |
 
 *Hybrid Demo Mode:* If `SARVAM_API_KEY` is omitted, AATHMIYA runs cleanly using local deterministic extraction, built-in Telugu question templates, and browser speech synthesis.
 

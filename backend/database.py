@@ -171,6 +171,37 @@ def init_db() -> None:
                 created_at TEXT NOT NULL,
                 FOREIGN KEY(user_id) REFERENCES users(user_id)
             );
+
+            CREATE TABLE IF NOT EXISTS keepsakes (
+                keepsake_id TEXT PRIMARY KEY,
+                family_id TEXT DEFAULT 'FAM-DEMO',
+                event_id TEXT NOT NULL,
+                title TEXT NOT NULL,
+                language_code TEXT DEFAULT 'te-IN',
+                narrator_voice TEXT DEFAULT 'warm_grandparent',
+                script_native TEXT NOT NULL,
+                script_en TEXT NOT NULL,
+                audio_base64 TEXT,
+                mime_type TEXT,
+                engine TEXT DEFAULT 'content-studio (sarvam-105b + bulbul)',
+                created_by TEXT DEFAULT 'Guest Demo',
+                created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS cowork_tasks (
+                task_id TEXT PRIMARY KEY,
+                family_id TEXT DEFAULT 'FAM-DEMO',
+                event_id TEXT NOT NULL,
+                title TEXT NOT NULL,
+                detail TEXT DEFAULT '',
+                owner_name TEXT DEFAULT 'Family Archivist',
+                priority TEXT DEFAULT 'medium',
+                status TEXT DEFAULT 'open',
+                category TEXT DEFAULT 'follow_up',
+                source_slot TEXT DEFAULT '',
+                created_by TEXT DEFAULT 'Guest Demo',
+                created_at TEXT NOT NULL
+            );
             """
         )
         # Safe migrations for pre-existing databases
@@ -217,7 +248,7 @@ def get_audit_log(limit: int = 25) -> List[Dict[str, Any]]:
 
 def clear_all_data(keep_users: bool = True) -> None:
     with get_conn() as conn:
-        for table in ("audit_log", "questions", "entity_links", "claims", "interviews", "speakers", "documents", "events"):
+        for table in ("audit_log", "questions", "entity_links", "claims", "interviews", "speakers", "documents", "keepsakes", "cowork_tasks", "events"):
             conn.execute(f"DELETE FROM {table}")
         if not keep_users:
             conn.execute("DELETE FROM sessions")
@@ -336,6 +367,8 @@ def reset_family_data(family_id: str) -> None:
             for iv_id in iv_ids:
                 conn.execute("DELETE FROM interviews WHERE interview_id = ?", (iv_id,))
         conn.execute("DELETE FROM events WHERE family_id = ?", (family_id,))
+        conn.execute("DELETE FROM keepsakes WHERE family_id = ?", (family_id,))
+        conn.execute("DELETE FROM cowork_tasks WHERE family_id = ?", (family_id,))
         if family_id == "FAM-DEMO":
             # Also clear demo entity links & orphan demo interviews
             conn.execute("DELETE FROM entity_links")
@@ -817,3 +850,130 @@ def list_questions(event_id: Optional[str] = None) -> List[Dict[str, Any]]:
 def mark_question_answered(question_id: str) -> None:
     with get_conn() as conn:
         conn.execute("UPDATE questions SET status = 'answered' WHERE question_id = ?", (question_id,))
+
+
+# ── Content Studio Keepsakes ──────────────────────────────────────────────────
+def insert_keepsake(k: Dict[str, Any]) -> None:
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT OR REPLACE INTO keepsakes
+            (keepsake_id, family_id, event_id, title, language_code, narrator_voice,
+             script_native, script_en, audio_base64, mime_type, engine, created_by, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                k["keepsake_id"],
+                k.get("family_id", "FAM-DEMO"),
+                k["event_id"],
+                k["title"].strip(),
+                k.get("language_code", "te-IN"),
+                k.get("narrator_voice", "warm_grandparent"),
+                k["script_native"],
+                k["script_en"],
+                k.get("audio_base64"),
+                k.get("mime_type"),
+                k.get("engine", "content-studio (sarvam-105b + bulbul)"),
+                k.get("created_by", "Guest Demo"),
+                k.get("created_at", datetime.now(timezone.utc).isoformat()),
+            ),
+        )
+
+
+def list_keepsakes(family_id: str, event_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    with get_conn() as conn:
+        if event_id:
+            rows = conn.execute(
+                "SELECT * FROM keepsakes WHERE family_id = ? AND event_id = ? ORDER BY created_at DESC",
+                (family_id, event_id),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM keepsakes WHERE family_id = ? ORDER BY created_at DESC",
+                (family_id,),
+            ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def delete_keepsake(keepsake_id: str, family_id: str) -> bool:
+    with get_conn() as conn:
+        cur = conn.execute(
+            "DELETE FROM keepsakes WHERE keepsake_id = ? AND family_id = ?",
+            (keepsake_id, family_id),
+        )
+    return cur.rowcount > 0
+
+
+# ── Cowork Collaborative Family Tasks ─────────────────────────────────────────
+def upsert_cowork_task(t: Dict[str, Any]) -> None:
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT OR REPLACE INTO cowork_tasks
+            (task_id, family_id, event_id, title, detail, owner_name, priority,
+             status, category, source_slot, created_by, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                t["task_id"],
+                t.get("family_id", "FAM-DEMO"),
+                t["event_id"],
+                t["title"].strip(),
+                (t.get("detail") or "").strip(),
+                (t.get("owner_name") or "Family Archivist").strip(),
+                t.get("priority", "medium"),
+                t.get("status", "open"),
+                t.get("category", "follow_up"),
+                t.get("source_slot", ""),
+                t.get("created_by", "Guest Demo"),
+                t.get("created_at", datetime.now(timezone.utc).isoformat()),
+            ),
+        )
+
+
+def list_cowork_tasks(family_id: str, event_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    with get_conn() as conn:
+        if event_id:
+            rows = conn.execute(
+                """
+                SELECT * FROM cowork_tasks
+                WHERE family_id = ? AND event_id = ?
+                ORDER BY
+                    CASE status WHEN 'open' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END,
+                    CASE priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END,
+                    created_at DESC
+                """,
+                (family_id, event_id),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM cowork_tasks WHERE family_id = ? ORDER BY created_at DESC",
+                (family_id,),
+            ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def update_cowork_task(task_id: str, family_id: str, fields: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    allowed = {"status", "owner_name", "priority", "title", "detail"}
+    updates = {k: v for k, v in fields.items() if k in allowed and v is not None}
+    if not updates:
+        with get_conn() as conn:
+            row = conn.execute("SELECT * FROM cowork_tasks WHERE task_id = ? AND family_id = ?", (task_id, family_id)).fetchone()
+        return dict(row) if row else None
+    set_clause = ", ".join(f"{k} = ?" for k in updates)
+    vals = list(updates.values()) + [task_id, family_id]
+    with get_conn() as conn:
+        cur = conn.execute(f"UPDATE cowork_tasks SET {set_clause} WHERE task_id = ? AND family_id = ?", vals)
+        if cur.rowcount == 0:
+            return None
+        row = conn.execute("SELECT * FROM cowork_tasks WHERE task_id = ? AND family_id = ?", (task_id, family_id)).fetchone()
+    return dict(row) if row else None
+
+
+def delete_cowork_task(task_id: str, family_id: str) -> bool:
+    with get_conn() as conn:
+        cur = conn.execute(
+            "DELETE FROM cowork_tasks WHERE task_id = ? AND family_id = ?",
+            (task_id, family_id),
+        )
+    return cur.rowcount > 0

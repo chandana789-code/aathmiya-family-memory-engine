@@ -52,6 +52,8 @@ class SarvamService:
                 "prism": "sarvam-prism",
                 "dictate": "dictate-v1",
                 "voice_agent": "sarvam-105b-conversations",
+                "content_studio": "content-studio-pipeline (bulbul:v4-flash + 105b)",
+                "cowork": "cowork-agent-brief (indus-compatible)",
             },
         }
 
@@ -672,6 +674,237 @@ class SarvamService:
             "model": "sarvam-105b-conversations",
             "reply_native": nat,
             "reply_en": en,
+        }
+
+    # ── 9. Content Studio Pipeline: Narrated Heritage Keepsake (105B + Bulbul) ─
+    def generate_story_keepsake(
+        self,
+        event_title: str,
+        event_title_te: str,
+        dossier_summary: str,
+        slots: list,
+        documents: list,
+        resolved_window: Optional[list] = None,
+        language_code: str = "te-IN",
+        narrator_style: str = "warm_grandparent",
+    ) -> Dict[str, Any]:
+        """Produce a bilingual Family Heritage Audio Keepsake script + Bulbul voiceover.
+        Matches Sarvam Content Studio's script -> Voice Library narration workflow.
+        """
+        lang_names = {
+            "te-IN": "Telugu", "hi-IN": "Hindi", "ta-IN": "Tamil", "kn-IN": "Kannada",
+            "ml-IN": "Malayalam", "mr-IN": "Marathi", "bn-IN": "Bengali",
+            "gu-IN": "Gujarati", "pa-IN": "Punjabi", "od-IN": "Odia",
+        }
+        lang_name = lang_names.get(language_code, "Telugu")
+        style_desc = {
+            "warm_grandparent": "tender, warm oral-storytelling family voice",
+            "heritage_documentary": "respectful, crisp archival documentary narrator",
+            "podcast_host": "engaging bilingual family podcast host",
+        }.get(narrator_style, "tender, warm oral-storytelling family voice")
+
+        # Build concise evidence facts so the script NEVER hallucinates or erases dissent
+        fact_lines = []
+        disputed_notes = []
+        for s in (slots or [])[:6]:
+            claims = s.get("claims") or []
+            if claims:
+                vals = "; ".join(f"{c.get('speaker_name', 'Witness')}: {c.get('value', '')}" for c in claims[:3])
+                fact_lines.append(f"- {s.get('label', s.get('slot'))} [{s.get('status')}]: {vals}")
+                if s.get("status") == "disputed":
+                    disputed_notes.append(f"{s.get('label', s.get('slot'))} ({vals})")
+        doc_lines = [f"- Certificate: {d.get('title')} ({d.get('extracted_year') or 'undated'})" for d in (documents or [])[:3]]
+        win_text = f"{resolved_window[0]}" if resolved_window and resolved_window[0] == resolved_window[1] else (
+            f"{resolved_window[0]}–{resolved_window[1]}" if resolved_window else "under review"
+        )
+
+        script_native = ""
+        script_en = ""
+        script_mode = "template_fallback"
+
+        if self.is_live:
+            system_prompt = (
+                f"You are AATHMIYA's Content Studio scriptwriter crafting a short, moving family heritage audio keepsake "
+                f"in a {style_desc}. Write 4-6 crisp spoken sentences grounded ONLY in the supplied evidence. "
+                "IMPORTANT: Never erase or silently pick a winner when witnesses disagree — respectfully mention both perspectives! "
+                "Return ONLY JSON: {\"title\": \"...\", \"script_native\": \"...\", \"script_en\": \"...\"}. "
+                f"Write script_native in natural spoken {lang_name} (keep it under 650 chars for clean TTS narration)."
+            )
+            user_prompt = (
+                f"Event: {event_title} ({event_title_te})\n"
+                f"Consensus Window: {win_text}\n"
+                f"Summary: {dossier_summary}\n"
+                f"Witness Facts:\n" + "\n".join(fact_lines or ["- Family testimonies gathered."]) + "\n"
+                f"Documents:\n" + ("\n".join(doc_lines) if doc_lines else "- No certificates attached yet.")
+            )
+            res = self.chat_json(system_prompt, user_prompt, temperature=0.35, max_tokens=700)
+            if res and res.get("script_native") and res.get("script_en"):
+                script_native = str(res["script_native"]).strip()
+                script_en = str(res["script_en"]).strip()
+                script_mode = "sarvam_live"
+                title = str(res.get("title") or f"{event_title} — Family Audio Keepsake").strip()
+            else:
+                title = f"{event_title} — Family Audio Keepsake"
+        else:
+            title = f"{event_title} — Family Audio Keepsake"
+
+        if not script_en:
+            dispute_sentence = (
+                f" True to our family's honesty, we keep differing memories side by side: {disputed_notes[0]}."
+                if disputed_notes else " Every perspective recorded here stays preserved with the speaker's exact words."
+            )
+            doc_sentence = (
+                f" Physical proof strengthens the archive through {len(documents)} linked document(s)."
+                if documents else " Adding a school certificate or wedding invite can sharpen this timeline even further."
+            )
+            script_en = (
+                f"Welcome to our family heritage keepsake for '{event_title}'. "
+                f"Based on our witnesses' voices, the timeline centers around {win_text}.{dispute_sentence}"
+                f"{doc_sentence} Because stories passed across generations deserve to be heard, not guessed."
+            )
+            if language_code == "te-IN":
+                script_native = (
+                    f"మన కుటుంబ జ్ఞాపకాల కథకు స్వాగతం — '{event_title_te or event_title}'. "
+                    f"మన కుటుంబ సభ్యుల సాక్ష్యాల ప్రకారం ఈ సంఘటన {win_text} సమయంలో జరిగినట్లు కనిపిస్తోంది. "
+                    + ("భేదాభిప్రాయాలను తొలగించకుండా ప్రతి ఒక్కరి మాటను గౌరవంగా ఇక్కడ భద్రపరిచాము. " if disputed_notes else "ప్రతి ఒక్కరి జ్ఞాపకం అసలు మాటలతో సురక్షితంగా ఉంది. ")
+                    + ("అదనపు పత్ర సాక్ష్యం కూడా జతచేయబడింది." if documents else "పాత సర్టిఫికెట్లు లేదా ఫోటోలు జతచేస్తే ఈ చరిత్ర మరింత స్పష్టమవుతుంది.")
+                )
+            elif self.is_live and language_code != "en-IN":
+                tr = self.translate(script_en, source_language_code="en-IN", target_language_code=language_code, mode="conversational")
+                script_native = tr.get("translated_text") if tr.get("ok") else script_en
+            else:
+                script_native = script_en
+
+        # Voiceover narration via Bulbul (Content Studio's TTS engine)
+        speaker_map = {
+            "warm_grandparent": "priya",
+            "heritage_documentary": "priya",
+            "podcast_host": "priya",
+        }
+        tts = self.text_to_speech(
+            text=script_native,
+            language_code=language_code,
+            speaker=speaker_map.get(narrator_style),
+        )
+        return {
+            "ok": True,
+            "title": title,
+            "language_code": language_code,
+            "narrator_voice": narrator_style,
+            "script_native": script_native,
+            "script_en": script_en,
+            "script_mode": script_mode,
+            "tts": tts,
+            "engine": "content-studio (sarvam-105b + bulbul:v4-flash)" if tts.get("ok") else "content-studio (script + browser_voice)",
+            "studio_handoff_url": "https://dashboard.sarvam.ai",
+        }
+
+    # ── 10. Cowork Workspace: Family Research Planner & Agent Builder Brief ───
+    def build_cowork_plan(
+        self,
+        event_id: str,
+        event_title: str,
+        slots: list,
+        questions: list,
+        entity_links: list,
+        documents: list,
+        family_name: str = "Family Archive",
+    ) -> Dict[str, Any]:
+        """Convert dossier gaps, disputes, and unverified aliases into assignable Cowork tasks
+        plus an honest, ready-to-import Sarvam Cowork Agent Builder brief (indus.sarvam.ai).
+        """
+        tasks = []
+        # 1. High-priority task for top open follow-up questions
+        for q in (questions or [])[:3]:
+            if q.get("status") == "answered":
+                continue
+            tasks.append({
+                "title": f"Ask {q.get('recommended_witness_name', 'Relative')}: {q.get('target_slot', 'memory').replace('_', ' ').title()}",
+                "detail": f"{q.get('question_en', '')}  |  Native: {q.get('question_te', '')}",
+                "owner_name": q.get("recommended_witness_name", "Family Archivist"),
+                "priority": "high" if (q.get("priority_score") or 0) >= 0.8 else "medium",
+                "category": "witness_interview",
+                "source_slot": q.get("target_slot", ""),
+            })
+
+        # 2. Disputed slots needing physical record corroboration
+        for s in (slots or []):
+            if s.get("status") == "disputed":
+                tasks.append({
+                    "title": f"Locate document proof for '{s.get('label', s.get('slot'))}'",
+                    "detail": f"Witnesses differ on {s.get('label', s.get('slot'))}. Search old school transfer certificates, wedding cards, ration cards, or photo backs and scan via Document AI.",
+                    "owner_name": "Family Archivist",
+                    "priority": "high",
+                    "category": "document_check",
+                    "source_slot": s.get("slot", ""),
+                })
+                break
+
+        # 3. Proposed cultural/kinship aliases needing human sign-off
+        proposed = [e for e in (entity_links or []) if e.get("status") == "proposed"]
+        if proposed:
+            sample = ", ".join(f"{e.get('surface_form')} ↔ {e.get('canonical_name')}" for e in proposed[:3])
+            tasks.append({
+                "title": f"Review {len(proposed)} regional kinship/place alias(es)",
+                "detail": f"Confirm cultural meaning before locking archive links: {sample}.",
+                "owner_name": "Family Archivist",
+                "priority": "medium",
+                "category": "alias_review",
+                "source_slot": "entity_links",
+            })
+
+        # 4. Missing document vault check
+        if not documents:
+            tasks.append({
+                "title": "Upload first primary certificate to Document Vault",
+                "detail": "Attach a school register, ration card, or wedding invite to triangulate oral stories with dated paper evidence.",
+                "owner_name": "Family Archivist",
+                "priority": "medium",
+                "category": "document_check",
+                "source_slot": "documents",
+            })
+
+        # 5. Keepsake sharing task
+        tasks.append({
+            "title": "Record & share bilingual Audio Keepsake in family group",
+            "detail": f"Generate a narrated Content Studio keepsake for '{event_title}' and invite younger cousins to add missing details.",
+            "owner_name": "Younger Generation",
+            "priority": "low",
+            "category": "story_share",
+            "source_slot": "keepsake",
+        })
+
+        # Build an honest Sarvam Cowork Agent Builder brief (indus.sarvam.ai)
+        agent_brief = {
+            "platform": "Sarvam Cowork (indus.sarvam.ai)",
+            "agent_name": f"AATHMIYA Archivist — {family_name}",
+            "event_scope": {"event_id": event_id, "event_title": event_title},
+            "plain_english_instructions": (
+                f"You are the weekly Family Memory Coordinator for '{family_name}', tracking event '{event_title}'. "
+                "Draft gentle, respectful follow-up check-ins for elders, summarize newly confirmed dates vs. open disagreements "
+                "without ever erasing minority witness accounts, and remind the Family Archivist to verify aliases and upload primary certificates."
+            ),
+            "guardrails": [
+                "Never overwrite or invent family dates without cited witness testimony or primary document.",
+                "Always require human-in-the-loop approval before sending messages to relatives.",
+                "Preserve original Indian-language wording alongside English translations.",
+            ],
+            "suggested_connectors": ["Gmail (draft family check-ins)", "Google Drive (store scanned certificates)", "Calendar (Sunday memory-call reminders)"],
+            "suggested_schedule": "Weekly — Sunday 10:00 AM IST",
+            "open_tasks_count": len(tasks),
+            "knowledge_base_summary": {
+                "slots_tracked": len(slots or []),
+                "disputed_slots": sum(1 for s in (slots or []) if s.get("status") == "disputed"),
+                "documents_linked": len(documents or []),
+                "proposed_aliases": len(proposed),
+            },
+        }
+        return {
+            "ok": True,
+            "mode": "cowork_planner",
+            "tasks": tasks,
+            "agent_brief": agent_brief,
+            "cowork_url": "https://indus.sarvam.ai",
         }
 
 

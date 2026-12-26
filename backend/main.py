@@ -32,7 +32,9 @@ from database import (
     count_users,
     create_session,
     create_user,
+    delete_cowork_task,
     delete_document_and_claims,
+    delete_keepsake,
     delete_session,
     get_audit_log,
     get_event,
@@ -46,19 +48,24 @@ from database import (
     insert_claims,
     insert_document,
     insert_interview,
+    insert_keepsake,
     list_claims,
+    list_cowork_tasks,
     list_documents,
     list_entity_links,
     list_events,
     list_interviews,
+    list_keepsakes,
     list_speakers,
     list_users,
     log_audit,
     mark_question_answered,
     reset_family_data,
+    update_cowork_task,
     update_entity_link_status,
     update_user_profile,
     update_user_role,
+    upsert_cowork_task,
     upsert_entity_link,
     upsert_event,
     upsert_family,
@@ -979,6 +986,232 @@ def synthesize_speech(payload: TTSRequest):
         language_code=payload.language_code,
         speaker=payload.speaker,
     )
+
+
+# ── Content Studio: Family Heritage Audio Keepsake Generator ──────────────────
+@app.get("/api/content-studio/keepsakes")
+def get_keepsakes(
+    event_id: str = "",
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
+    fam_id = _family_id(user)
+    return {"keepsakes": list_keepsakes(fam_id, event_id or None)}
+
+
+@app.post("/api/content-studio/generate")
+def generate_keepsake_endpoint(
+    payload: Dict[str, Any],
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
+    fam_id = _family_id(user)
+    ev_id = str(payload.get("event_id") or "").strip()
+    if not ev_id:
+        fam_evs = list_events(fam_id)
+        ev_id = fam_evs[0]["event_id"] if fam_evs else EVENT_ID
+    ev = get_event(ev_id)
+    if ev and ev.get("family_id", "FAM-DEMO") != fam_id:
+        raise HTTPException(status_code=403, detail="Access denied to another family's event.")
+
+    lang_code = str(payload.get("language_code") or "te-IN")
+    narrator_style = str(payload.get("narrator_style") or "warm_grandparent")
+    dossier = reconcile_event(ev_id)
+    docs = list_documents(ev_id)
+
+    res = sarvam_service.generate_story_keepsake(
+        event_title=dossier["title"],
+        event_title_te=dossier.get("title_te", ""),
+        dossier_summary=dossier["summary"],
+        slots=dossier.get("slots", []),
+        documents=docs,
+        resolved_window=dossier.get("resolved_year_window"),
+        language_code=lang_code,
+        narrator_style=narrator_style,
+    )
+    tts = res.get("tts") or {}
+    ks_id = f"KS-{uuid.uuid4().hex[:6].upper()}"
+    name, role = _actor(user)
+    record = {
+        "keepsake_id": ks_id,
+        "family_id": fam_id,
+        "event_id": ev_id,
+        "title": res["title"],
+        "language_code": lang_code,
+        "narrator_voice": narrator_style,
+        "script_native": res["script_native"],
+        "script_en": res["script_en"],
+        "audio_base64": tts.get("audio_base64") if tts.get("ok") else None,
+        "mime_type": tts.get("mime_type") if tts.get("ok") else None,
+        "engine": res["engine"],
+        "created_by": name,
+    }
+    insert_keepsake(record)
+    log_audit("CONTENT_STUDIO_KEEPSAKE", ks_id, f"Generated narrated keepsake for '{dossier['title']}' ({lang_code}).", name, role)
+    return {
+        "ok": True,
+        "keepsake": record,
+        "script_mode": res.get("script_mode"),
+        "tts": tts,
+        "studio_handoff_url": res.get("studio_handoff_url"),
+    }
+
+
+@app.delete("/api/content-studio/keepsakes/{keepsake_id}")
+def delete_keepsake_endpoint(
+    keepsake_id: str,
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
+    fam_id = _family_id(user)
+    if not delete_keepsake(keepsake_id, fam_id):
+        raise HTTPException(status_code=404, detail="Keepsake not found.")
+    return {"ok": True}
+
+
+# ── Cowork: Collaborative Family Investigation Workspace & Agent Brief ────────
+@app.get("/api/cowork/tasks")
+def get_cowork_tasks(
+    event_id: str = "",
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
+    fam_id = _family_id(user)
+    return {"tasks": list_cowork_tasks(fam_id, event_id or None)}
+
+
+@app.post("/api/cowork/generate-plan")
+def generate_cowork_plan_endpoint(
+    payload: Dict[str, Any],
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
+    fam_id = _family_id(user)
+    ev_id = str(payload.get("event_id") or "").strip()
+    if not ev_id:
+        fam_evs = list_events(fam_id)
+        ev_id = fam_evs[0]["event_id"] if fam_evs else EVENT_ID
+    ev = get_event(ev_id)
+    if ev and ev.get("family_id", "FAM-DEMO") != fam_id:
+        raise HTTPException(status_code=403, detail="Access denied to another family's event.")
+
+    fam = get_family(fam_id)
+    dossier = reconcile_event(ev_id)
+    docs = list_documents(ev_id)
+    plan = sarvam_service.build_cowork_plan(
+        event_id=ev_id,
+        event_title=dossier["title"],
+        slots=dossier.get("slots", []),
+        questions=dossier.get("next_questions", []),
+        entity_links=dossier.get("entity_links", []),
+        documents=docs,
+        family_name=fam["family_name"] if fam else "Family Archive",
+    )
+
+    name, role = _actor(user)
+    existing_titles = {t["title"].lower() for t in list_cowork_tasks(fam_id, ev_id)}
+    added = 0
+    for item in plan["tasks"]:
+        if item["title"].lower() in existing_titles:
+            continue
+        upsert_cowork_task({
+            "task_id": f"CW-{uuid.uuid4().hex[:6].upper()}",
+            "family_id": fam_id,
+            "event_id": ev_id,
+            **item,
+            "status": "open",
+            "created_by": name,
+        })
+        added += 1
+
+    log_audit("COWORK_PLAN_GENERATED", ev_id, f"Generated {added} collaborative task(s) & Cowork Agent Brief.", name, role)
+    return {
+        "ok": True,
+        "added_count": added,
+        "tasks": list_cowork_tasks(fam_id, ev_id),
+        "agent_brief": plan["agent_brief"],
+        "cowork_url": plan["cowork_url"],
+    }
+
+
+@app.post("/api/cowork/tasks")
+def create_cowork_task_endpoint(
+    payload: Dict[str, Any],
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
+    fam_id = _family_id(user)
+    title = str(payload.get("title") or "").strip()
+    if len(title) < 3:
+        raise HTTPException(status_code=400, detail="Task title must be at least 3 characters.")
+    ev_id = str(payload.get("event_id") or "").strip()
+    if not ev_id:
+        fam_evs = list_events(fam_id)
+        ev_id = fam_evs[0]["event_id"] if fam_evs else EVENT_ID
+    name, role = _actor(user)
+    tid = f"CW-{uuid.uuid4().hex[:6].upper()}"
+    task = {
+        "task_id": tid,
+        "family_id": fam_id,
+        "event_id": ev_id,
+        "title": title,
+        "detail": str(payload.get("detail") or "").strip(),
+        "owner_name": str(payload.get("owner_name") or name).strip(),
+        "priority": str(payload.get("priority") or "medium"),
+        "status": "open",
+        "category": str(payload.get("category") or "custom"),
+        "source_slot": "",
+        "created_by": name,
+    }
+    upsert_cowork_task(task)
+    log_audit("COWORK_TASK_ADDED", tid, f"Added family task '{title}' assigned to {task['owner_name']}.", name, role)
+    return {"ok": True, "task": task, "tasks": list_cowork_tasks(fam_id, ev_id)}
+
+
+@app.patch("/api/cowork/tasks/{task_id}")
+def update_cowork_task_endpoint(
+    task_id: str,
+    payload: Dict[str, Any],
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
+    fam_id = _family_id(user)
+    if "status" in payload and payload["status"] not in ("open", "in_progress", "done"):
+        raise HTTPException(status_code=400, detail="Status must be open, in_progress, or done.")
+    updated = update_cowork_task(task_id, fam_id, payload)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Task not found.")
+    name, role = _actor(user)
+    log_audit("COWORK_TASK_UPDATED", task_id, f"Task status -> {updated['status']} (owner: {updated['owner_name']}).", name, role)
+    return {"ok": True, "task": updated}
+
+
+@app.delete("/api/cowork/tasks/{task_id}")
+def delete_cowork_task_endpoint(
+    task_id: str,
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
+    fam_id = _family_id(user)
+    if not delete_cowork_task(task_id, fam_id):
+        raise HTTPException(status_code=404, detail="Task not found.")
+    return {"ok": True}
+
+
+@app.get("/api/cowork/agent-brief")
+def get_cowork_agent_brief(
+    event_id: str = "",
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
+    fam_id = _family_id(user)
+    if not event_id:
+        fam_evs = list_events(fam_id)
+        event_id = fam_evs[0]["event_id"] if fam_evs else EVENT_ID
+    fam = get_family(fam_id)
+    dossier = reconcile_event(event_id)
+    docs = list_documents(event_id)
+    plan = sarvam_service.build_cowork_plan(
+        event_id=event_id,
+        event_title=dossier["title"],
+        slots=dossier.get("slots", []),
+        questions=dossier.get("next_questions", []),
+        entity_links=dossier.get("entity_links", []),
+        documents=docs,
+        family_name=fam["family_name"] if fam else "Family Archive",
+    )
+    return plan["agent_brief"]
 
 
 # ── Human-in-the-Loop Audit Endpoints ─────────────────────────────────────────

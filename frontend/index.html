@@ -983,6 +983,8 @@
           <span class="gate-chip">📄 Document AI</span>
           <span class="gate-chip">🔮 Sarvam Prism</span>
           <span class="gate-chip">👵 Voice Agents</span>
+          <span class="gate-chip">🎬 Content Studio</span>
+          <span class="gate-chip">🤝 Cowork</span>
         </div>
         <div class="gate-foot" style="margin-top:8px;">
           <span id="gate-sarvam-status">Checking Sarvam AI connection…</span> · Sarvam Year-End Hackathon 2026
@@ -1116,8 +1118,8 @@
           <span>Grandparents never have to type English or Telugu — 1-tap voice input fills forms, translates stories, and speaks follow-up questions aloud.</span>
         </div>
         <div class="gate-ben">
-          <strong>📄 9 Sarvam AI Products + Primary Docs</strong>
-          <span>Combines Saaras v4, Dictate v1, Voice Agents, Sarvam 105B, Token Factory, Mayura, Bulbul, Document AI &amp; Sarvam Prism — oral history meets real certificates.</span>
+          <strong>📄 11 Sarvam AI Products + Primary Docs</strong>
+          <span>Combines Saaras v4, Dictate v1, Voice Agents, Sarvam 105B, Token Factory, Mayura, Bulbul, Document AI, Sarvam Prism, Content Studio &amp; Cowork — oral history meets real certificates &amp; family collaboration.</span>
         </div>
       </div>
     </div>
@@ -1157,6 +1159,8 @@
         <span id="sarvam-pill" class="pill"><span class="dot"></span><span>Loading Sarvam status…</span></span>
         <button id="btn-metrics-open" class="btn" onclick="openMetricsModal()">📊 Metrics</button>
         <button id="btn-kiosk-open" class="btn" onclick="openVoiceAgentKiosk()" style="border-color:#ff6e14; color:#9a3412;">👵 Voice Agent</button>
+        <button id="btn-studio-open" class="btn" onclick="openContentStudioModal()" style="border-color:#7c3aed; color:#5b21b6;">🎬 Story Studio</button>
+        <button id="btn-cowork-open" class="btn" onclick="openCoworkModal()" style="border-color:#0f766e; color:#0f766e;">🤝 Cowork</button>
         <button id="btn-doc-open" class="btn" onclick="openModal('doc-modal', false)" style="border-color:#046a38; color:#046a38;">📄 Scan Doc</button>
         <button id="btn-print-dossier" class="btn" onclick="window.print()" title="Print / Save as Bilingual Heritage PDF">🖨 Print</button>
         <button id="btn-auth-open" class="btn">👤 Sign In / Join</button>
@@ -1214,6 +1218,8 @@
           <span class="sarvam-chip" style="border-color:#c7d2fe; background:#eef2ff; color:#1e3a8a;">Prism: sarvam-prism</span>
           <span class="sarvam-chip" style="border-color:#fed7aa; background:#fff7ed; color:#9a3412;">Dictate: dictate-v1</span>
           <span class="sarvam-chip" style="border-color:#bbf7d0; background:#f0fdf4; color:#166534;">Voice Agent: 105b-conversations</span>
+          <span class="sarvam-chip" style="border-color:#ddd6fe; background:#f5f3ff; color:#5b21b6;">Content Studio: keepsake</span>
+          <span class="sarvam-chip" style="border-color:#99f6e4; background:#f0fdfa; color:#0f766e;">Cowork: family tasks</span>
         </div>
       </div>
       <div class="kpis">
@@ -1612,6 +1618,90 @@
         <button class="btn-sm" onclick="closeModal('metrics-modal')" style="flex-shrink:0;">✕</button>
       </div>
       <div id="metrics-body">Loading quality report…</div>
+    </div>
+  </div>
+
+  <!-- Modal: Content Studio — Family Heritage Audio Keepsake Generator -->
+  <div id="content-studio-modal" class="modal-backdrop">
+    <div class="modal wide" style="background:#ffffff;">
+      <div class="card-head" style="margin-bottom:10px; flex-wrap:nowrap; align-items:flex-start;">
+        <div>
+          <div class="eyebrow" style="color:#5b21b6; margin-bottom:2px;">Sarvam Content Studio Pipeline</div>
+          <h3 class="serif">🎬 Family Heritage Audio Keepsake Studio</h3>
+          <p class="card-sub">Turns this event's witness accounts, preserved disagreements, and certificates into a warm narrated bilingual story you can play, download, and share with family.</p>
+        </div>
+        <button class="btn-sm" onclick="closeModal('content-studio-modal', false)" style="flex-shrink:0;">✕</button>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+        <div>
+          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Narration Language</label>
+          <select id="cs-lang" style="width:100%; padding:9px 10px; border:1px solid #d1d5db; border-radius:10px; font-size:13px;">
+            <option value="te-IN">తెలుగు · Telugu (te-IN)</option>
+            <option value="hi-IN">हिन्दी · Hindi (hi-IN)</option>
+            <option value="ta-IN">தமிழ் · Tamil (ta-IN)</option>
+            <option value="kn-IN">ಕನ್ನಡ · Kannada (kn-IN)</option>
+            <option value="ml-IN">മലയാളം · Malayalam (ml-IN)</option>
+            <option value="mr-IN">मराठी · Marathi (mr-IN)</option>
+            <option value="bn-IN">বাংলা · Bengali (bn-IN)</option>
+            <option value="gu-IN">ગુજરાતી · Gujarati (gu-IN)</option>
+            <option value="pa-IN">ਪੰਜਾਬੀ · Punjabi (pa-IN)</option>
+            <option value="od-IN">ଓଡ଼ିଆ · Odia (od-IN)</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Narrator Tone</label>
+          <select id="cs-style" style="width:100%; padding:9px 10px; border:1px solid #d1d5db; border-radius:10px; font-size:13px;">
+            <option value="warm_grandparent">Warm Family Storyteller</option>
+            <option value="heritage_documentary">Heritage Documentary Narrator</option>
+            <option value="podcast_host">Bilingual Family Podcast Host</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:14px;">
+        <button id="btn-cs-generate" class="btn-primary" onclick="generateContentStudioKeepsake()" style="background:linear-gradient(135deg,#5b21b6,#7c3aed); border:none; color:#fff; padding:10px 16px; border-radius:10px; font-weight:700; cursor:pointer;">✨ Generate Narrated Keepsake</button>
+        <a href="https://dashboard.sarvam.ai" target="_blank" rel="noopener noreferrer" class="btn-sm" style="text-decoration:none; color:#5b21b6; border-color:#ddd6fe;">Open Sarvam Content Studio ↗</a>
+        <span style="font-size:11.5px; color:#64748b;">Uses Sarvam 105B scriptwriter + Bulbul voice narration (matches Content Studio dubbing &amp; voice pipeline).</span>
+      </div>
+
+      <div id="cs-error" class="hidden" style="background:#fff1f2; border:1px solid #fecdd3; color:#9f1239; border-radius:10px; padding:10px 12px; font-size:12.5px; margin-bottom:10px;"></div>
+      <div id="cs-list" style="display:flex; flex-direction:column; gap:10px; max-height:52vh; overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Cowork — Collaborative Family Investigation Workspace -->
+  <div id="cowork-modal" class="modal-backdrop">
+    <div class="modal wide" style="background:#ffffff;">
+      <div class="card-head" style="margin-bottom:10px; flex-wrap:nowrap; align-items:flex-start;">
+        <div>
+          <div class="eyebrow" style="color:#0f766e; margin-bottom:2px;">Sarvam Cowork Workspace</div>
+          <h3 class="serif">🤝 Collaborative Family Research Board</h3>
+          <p class="card-sub">Turns missing-memory gaps, disputed dates, and regional aliases into assignable family tasks — plus a ready-to-import brief for Sarvam Cowork Agent Builder.</p>
+        </div>
+        <button class="btn-sm" onclick="closeModal('cowork-modal', false)" style="flex-shrink:0;">✕</button>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
+        <button id="btn-cw-plan" class="btn-primary" onclick="autoBuildCoworkPlan()" style="background:linear-gradient(135deg,#0f766e,#0d9488); border:none; color:#fff; padding:9px 15px; border-radius:10px; font-weight:700; cursor:pointer;">⚡ Auto-Build Tasks from Gaps</button>
+        <button class="btn-sm" onclick="copyCoworkAgentBrief()" style="border-color:#99f6e4; color:#0f766e;">📋 Copy Agent Brief</button>
+        <button class="btn-sm" onclick="downloadCoworkAgentBrief()" style="border-color:#99f6e4; color:#0f766e;">⬇ Download Brief (.json)</button>
+        <a href="https://indus.sarvam.ai" target="_blank" rel="noopener noreferrer" class="btn-sm" style="text-decoration:none; color:#0f766e; border-color:#99f6e4;">Open Sarvam Cowork ↗</a>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1.8fr 1fr auto auto; gap:8px; margin-bottom:12px; background:#f0fdfa; border:1px solid #ccfbf1; border-radius:12px; padding:10px;">
+        <input id="cw-new-title" type="text" placeholder="Add a family task (e.g., Check Uncle's 1987 photo album)" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;" />
+        <input id="cw-new-owner" type="text" placeholder="Assign to (e.g., Amma)" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;" />
+        <select id="cw-new-prio" style="padding:8px; border:1px solid #cbd5e1; border-radius:8px; font-size:12.5px;">
+          <option value="high">High</option>
+          <option value="medium" selected>Medium</option>
+          <option value="low">Low</option>
+        </select>
+        <button class="btn-sm btn-primary" onclick="addCustomCoworkTask()">+ Add</button>
+      </div>
+
+      <div id="cw-brief-box" class="hidden" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px; padding:11px 13px; margin-bottom:12px; font-size:12px; color:#1e293b;"></div>
+      <div id="cw-list" style="display:flex; flex-direction:column; gap:8px; max-height:44vh; overflow-y:auto;"></div>
     </div>
   </div>
 
@@ -3101,6 +3191,292 @@
     loadAll().catch((err) => {
       toast("Failed to connect to AATHMIYA backend: " + err.message, 6000);
     });
+
+    // ── Content Studio: Family Heritage Audio Keepsake ──────────────────────
+    let _csKeepsakes = [];
+    let _cwBriefCache = null;
+
+    async function openContentStudioModal() {
+      const sel = document.getElementById("cs-lang");
+      if (sel && state.lang) sel.value = state.lang;
+      document.getElementById("cs-error").classList.add("hidden");
+      openModal("content-studio-modal", false);
+      await loadContentStudioKeepsakes();
+    }
+
+    async function loadContentStudioKeepsakes() {
+      const list = document.getElementById("cs-list");
+      list.innerHTML = `<div style="font-size:13px; color:#64748b; padding:8px;">Loading saved keepsakes…</div>`;
+      try {
+        const res = await api(`/api/content-studio/keepsakes?event_id=${encodeURIComponent(state.eventId || "")}`);
+        _csKeepsakes = res.keepsakes || [];
+        renderContentStudioList();
+      } catch (err) {
+        list.innerHTML = `<div style="color:#9f1239; font-size:13px;">Could not load keepsakes: ${esc(err.message)}</div>`;
+      }
+    }
+
+    function renderContentStudioList() {
+      const list = document.getElementById("cs-list");
+      if (!_csKeepsakes.length) {
+        list.innerHTML = `<div style="text-align:center; padding:22px; background:#f5f3ff; border:1px dashed #c4b5fd; border-radius:12px; color:#4c1d95; font-size:13px;">No audio keepsakes created for this event yet. Click <strong>✨ Generate Narrated Keepsake</strong> above to turn this dossier into a playable bilingual family story!</div>`;
+        return;
+      }
+      list.innerHTML = _csKeepsakes.map((k, idx) => `
+        <div style="background:#faf5ff; border:1px solid #ddd6fe; border-radius:14px; padding:14px;">
+          <div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start; flex-wrap:wrap;">
+            <div>
+              <strong style="font-size:14.5px; color:#1e1b4b;">${esc(k.title)}</strong>
+              <div style="font-size:11.5px; color:#6b7280; margin-top:2px;">${esc(k.language_code)} · ${esc(k.narrator_voice.replace(/_/g, " "))} · by ${esc(k.created_by)}</div>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn-sm" onclick="playKeepsakeFallback(${idx})" style="border-color:#c4b5fd; color:#5b21b6;">🔊 Play Voice</button>
+              <button class="btn-sm" onclick="downloadKeepsakeScript(${idx})">⬇ Script (.md)</button>
+              <button class="btn-sm" onclick="deleteKeepsake('${esc(k.keepsake_id)}')" style="color:#9f1239;">🗑</button>
+            </div>
+          </div>
+          <p class="telugu" style="font-size:13.5px; line-height:1.6; background:#fff; border-radius:10px; padding:10px 12px; margin:10px 0 6px; border:1px solid #ede9fe; color:#18181b;">${esc(k.script_native)}</p>
+          <p style="font-size:12.5px; line-height:1.55; color:#334155; margin:0 0 8px;"><em>${esc(k.script_en)}</em></p>
+          ${k.audio_base64 ? `<audio controls style="width:100%; height:36px;" src="data:${esc(k.mime_type || "audio/wav")};base64,${k.audio_base64}"></audio>` : `<div style="font-size:11.5px; color:#6b7280;">Click <strong>🔊 Play Voice</strong> to listen via browser voice, or connect Sarvam key for studio Bulbul audio.</div>`}
+        </div>`).join("");
+    }
+
+    async function generateContentStudioKeepsake() {
+      const btn = document.getElementById("btn-cs-generate");
+      const errBox = document.getElementById("cs-error");
+      errBox.classList.add("hidden");
+      btn.disabled = true;
+      btn.textContent = "⏳ Crafting story & voice…";
+      try {
+        const res = await api("/api/content-studio/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            event_id: state.eventId || "",
+            language_code: document.getElementById("cs-lang").value,
+            narrator_style: document.getElementById("cs-style").value,
+          }),
+        });
+        toast(res.tts?.ok ? "Narrated keepsake created with Bulbul voiceover!" : "Bilingual keepsake script created!");
+        await loadContentStudioKeepsakes();
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "✨ Generate Narrated Keepsake";
+      }
+    }
+
+    function playKeepsakeFallback(idx) {
+      const k = _csKeepsakes[idx];
+      if (!k) return;
+      if (k.audio_base64) {
+        const a = new Audio(`data:${k.mime_type || "audio/wav"};base64,${k.audio_base64}`);
+        a.play().catch(() => {});
+        return;
+      }
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(k.script_native || k.script_en);
+        u.lang = k.language_code || "te-IN";
+        window.speechSynthesis.speak(u);
+      } else {
+        toast("Audio playback unavailable in this browser.");
+      }
+    }
+
+    function downloadKeepsakeScript(idx) {
+      const k = _csKeepsakes[idx];
+      if (!k) return;
+      const md = `# ${k.title}\n\n**Language:** ${k.language_code}\n**Narrator Style:** ${k.narrator_voice}\n**Created by:** ${k.created_by}\n\n## Native Script\n${k.script_native}\n\n## English Script\n${k.script_en}\n\n---\nGenerated by AATHMIYA — Powered by Sarvam AI Content Studio pipeline.\n`;
+      const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${k.keepsake_id}_family_keepsake.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function deleteKeepsake(id) {
+      try {
+        await api(`/api/content-studio/keepsakes/${encodeURIComponent(id)}`, { method: "DELETE" });
+        toast("Keepsake deleted.");
+        await loadContentStudioKeepsakes();
+      } catch (err) {
+        toast("Delete failed: " + err.message);
+      }
+    }
+
+    // ── Cowork: Collaborative Family Research Board & Agent Brief ───────────
+    let _cwTasks = [];
+
+    async function openCoworkModal() {
+      document.getElementById("cw-brief-box").classList.add("hidden");
+      openModal("cowork-modal", false);
+      await loadCoworkTasks();
+    }
+
+    async function loadCoworkTasks() {
+      const list = document.getElementById("cw-list");
+      list.innerHTML = `<div style="font-size:13px; color:#64748b; padding:8px;">Loading family tasks…</div>`;
+      try {
+        const res = await api(`/api/cowork/tasks?event_id=${encodeURIComponent(state.eventId || "")}`);
+        _cwTasks = res.tasks || [];
+        renderCoworkTasks();
+      } catch (err) {
+        list.innerHTML = `<div style="color:#9f1239; font-size:13px;">Could not load tasks: ${esc(err.message)}</div>`;
+      }
+    }
+
+    function renderCoworkTasks() {
+      const list = document.getElementById("cw-list");
+      if (!_cwTasks.length) {
+        list.innerHTML = `<div style="text-align:center; padding:22px; background:#f0fdfa; border:1px dashed #5eead4; border-radius:12px; color:#115e59; font-size:13px;">No collaborative tasks yet for this event. Click <strong>⚡ Auto-Build Tasks from Gaps</strong> to turn missing memories, disputed dates &amp; aliases into assignable family tasks!</div>`;
+        return;
+      }
+      const prioBg = { high: "#fee2e2;color:#991b1b", medium: "#fef3c7;color:#92400e", low: "#e0f2fe;color:#075985" };
+      list.innerHTML = _cwTasks.map((t) => {
+        const done = t.status === "done";
+        const waMsg = encodeURIComponent(`Namaskaram! Family memory task from AATHMIYA: ${t.title}\n${t.detail}`);
+        return `
+        <div style="background:${done ? "#f8fafc" : "#ffffff"}; border:1px solid ${done ? "#e2e8f0" : "#ccfbf1"}; border-radius:12px; padding:11px 13px; opacity:${done ? 0.72 : 1};">
+          <div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start; flex-wrap:wrap;">
+            <div style="flex:1; min-width:200px;">
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <strong style="font-size:13.5px; color:#0f172a; ${done ? "text-decoration:line-through;" : ""}">${esc(t.title)}</strong>
+                <span style="font-size:10px; font-weight:700; text-transform:uppercase; padding:2px 6px; border-radius:999px; background:${prioBg[t.priority] || prioBg.medium};">${esc(t.priority)}</span>
+              </div>
+              <div style="font-size:12px; color:#475569; margin-top:4px; line-height:1.45;">${esc(t.detail)}</div>
+              <div style="font-size:11.5px; color:#0f766e; margin-top:5px;">Assigned to: <strong>${esc(t.owner_name)}</strong></div>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <select onchange="updateCoworkStatus('${esc(t.task_id)}', this.value)" style="padding:4px 6px; border:1px solid #cbd5e1; border-radius:8px; font-size:11.5px;">
+                <option value="open" ${t.status === "open" ? "selected" : ""}>Open</option>
+                <option value="in_progress" ${t.status === "in_progress" ? "selected" : ""}>In Progress</option>
+                <option value="done" ${t.status === "done" ? "selected" : ""}>Done ✓</option>
+              </select>
+              <a href="https://wa.me/?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="btn-sm" style="text-decoration:none; color:#15803d; border-color:#86efac; padding:4px 8px; font-size:11px;">📲 Send</a>
+              <button class="btn-sm" onclick="deleteCoworkTask('${esc(t.task_id)}')" style="color:#9f1239; padding:4px 7px; font-size:11px;">🗑</button>
+            </div>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    async function autoBuildCoworkPlan() {
+      const btn = document.getElementById("btn-cw-plan");
+      btn.disabled = true;
+      btn.textContent = "⏳ Building plan…";
+      try {
+        const res = await api("/api/cowork/generate-plan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ event_id: state.eventId || "" }),
+        });
+        _cwTasks = res.tasks || [];
+        _cwBriefCache = res.agent_brief || null;
+        renderCoworkTasks();
+        if (_cwBriefCache) {
+          const box = document.getElementById("cw-brief-box");
+          box.classList.remove("hidden");
+          box.innerHTML = `<strong style="color:#0f766e;">Cowork Agent Ready (${esc(_cwBriefCache.agent_name)}):</strong> ${esc(_cwBriefCache.suggested_schedule)} · Suggested connectors: ${esc((_cwBriefCache.suggested_connectors || []).join(", "))}. Click <strong>Copy Agent Brief</strong> or <strong>Download Brief (.json)</strong> to deploy in Sarvam Cowork!`;
+        }
+        toast(res.added_count ? `Added ${res.added_count} family task(s) from gaps & disputes!` : "All current gaps are already on your task board!");
+      } catch (err) {
+        toast("Could not generate plan: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "⚡ Auto-Build Tasks from Gaps";
+      }
+    }
+
+    async function addCustomCoworkTask() {
+      const titleEl = document.getElementById("cw-new-title");
+      const ownerEl = document.getElementById("cw-new-owner");
+      const title = titleEl.value.trim();
+      if (!title) { toast("Enter a task title first."); return; }
+      try {
+        const res = await api("/api/cowork/tasks", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            event_id: state.eventId || "",
+            title,
+            owner_name: ownerEl.value.trim() || (state.user?.display_name || "Family Member"),
+            priority: document.getElementById("cw-new-prio").value,
+          }),
+        });
+        titleEl.value = "";
+        ownerEl.value = "";
+        _cwTasks = res.tasks || [];
+        renderCoworkTasks();
+        toast("Task added to family board!");
+      } catch (err) {
+        toast("Could not add task: " + err.message);
+      }
+    }
+
+    async function updateCoworkStatus(taskId, status) {
+      try {
+        await api(`/api/cowork/tasks/${encodeURIComponent(taskId)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status }),
+        });
+        const t = _cwTasks.find(x => x.task_id === taskId);
+        if (t) t.status = status;
+        renderCoworkTasks();
+        toast(`Task marked as ${status.replace("_", " ")}!`);
+      } catch (err) {
+        toast("Update failed: " + err.message);
+      }
+    }
+
+    async function deleteCoworkTask(taskId) {
+      try {
+        await api(`/api/cowork/tasks/${encodeURIComponent(taskId)}`, { method: "DELETE" });
+        _cwTasks = _cwTasks.filter(x => x.task_id !== taskId);
+        renderCoworkTasks();
+        toast("Task removed.");
+      } catch (err) {
+        toast("Remove failed: " + err.message);
+      }
+    }
+
+    async function _fetchCoworkBrief() {
+      if (_cwBriefCache && _cwBriefCache.event_scope?.event_id === (state.eventId || "")) return _cwBriefCache;
+      _cwBriefCache = await api(`/api/cowork/agent-brief?event_id=${encodeURIComponent(state.eventId || "")}`);
+      return _cwBriefCache;
+    }
+
+    async function copyCoworkAgentBrief() {
+      try {
+        const brief = await _fetchCoworkBrief();
+        const text = `Agent Name: ${brief.agent_name}\nSchedule: ${brief.suggested_schedule}\n\nInstructions:\n${brief.plain_english_instructions}\n\nGuardrails:\n- ${(brief.guardrails || []).join("\n- ")}\n\nConnectors: ${(brief.suggested_connectors || []).join(", ")}`;
+        await navigator.clipboard.writeText(text);
+        toast("Copied Sarvam Cowork Agent Builder brief! Paste it into indus.sarvam.ai.");
+      } catch (err) {
+        toast("Copy failed: " + err.message);
+      }
+    }
+
+    async function downloadCoworkAgentBrief() {
+      try {
+        const brief = await _fetchCoworkBrief();
+        const blob = new Blob([JSON.stringify(brief, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `aathmiya_cowork_agent_${(state.eventId || "event").toLowerCase()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        toast("Downloaded Cowork Agent Brief (.json)!");
+      } catch (err) {
+        toast("Download failed: " + err.message);
+      }
+    }
   </script>
 </body>
 </html>
