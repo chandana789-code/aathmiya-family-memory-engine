@@ -391,12 +391,50 @@ class SarvamService:
                         "job_id": job_id,
                         "error": f"Failed to download parsed document ({dl.status_code}).",
                     }
+                # Sarvam Document AI returns a ZIP archive containing parsed .md / .html / .txt!
+                extracted = ""
+                if dl.content[:2] == b"PK":
+                    import html as _html
+                    import io
+                    import re
+                    import zipfile
+                    try:
+                        with zipfile.ZipFile(io.BytesIO(dl.content)) as zf:
+                            names = zf.namelist()
+                            preferred = (
+                                [n for n in names if n.lower().endswith(".md")]
+                                + [n for n in names if n.lower().endswith(".txt")]
+                                + [n for n in names if n.lower().endswith((".html", ".htm"))]
+                                + [n for n in names if n.lower().endswith(".json")]
+                            )
+                            if preferred:
+                                raw_doc = zf.read(preferred[0]).decode("utf-8", errors="replace")
+                                if preferred[0].lower().endswith((".html", ".htm")):
+                                    raw_doc = re.sub(r"<style[\s\S]*?</style>", " ", raw_doc, flags=re.I)
+                                    raw_doc = re.sub(r"<script[\s\S]*?</script>", " ", raw_doc, flags=re.I)
+                                    raw_doc = re.sub(r"<[^>]+>", " ", raw_doc)
+                                    raw_doc = _html.unescape(raw_doc)
+                                extracted = re.sub(r"[ \t]+", " ", raw_doc)
+                                extracted = re.sub(r"\n{3,}", "\n\n", extracted).strip()
+                    except Exception:
+                        extracted = ""
+                else:
+                    extracted = dl.text.strip()
+
+                if not extracted:
+                    return {
+                        "ok": False,
+                        "mode": "demo_fallback",
+                        "model": "doc-ai:v1/parse",
+                        "job_id": job_id,
+                        "error": "Parsed document returned empty text.",
+                    }
                 return {
                     "ok": True,
                     "mode": "sarvam_live",
                     "model": "doc-ai:v1/parse",
                     "job_id": job_id,
-                    "extracted_text": dl.text.strip(),
+                    "extracted_text": extracted,
                 }
         except Exception as e:
             return {
