@@ -7,7 +7,7 @@
 [![Live App](https://img.shields.io/badge/Live%20Demo-Render-46E3B7?style=flat-square)](https://aathmiya-family-memory-engine.onrender.com)
 [![Sarvam AI](https://img.shields.io/badge/Powered%20by-Sarvam%20AI-0A174A?style=flat-square)](#6-sarvam-ai-integration)
 [![Indian Theme](https://img.shields.io/badge/Heritage-Sovereign%20Indian%20AI-FF671F?style=flat-square)](#7-ui--accessibility)
-[![Benchmark](https://img.shields.io/badge/Deterministic%20Eval-100%25%20%7C%2023%20Checks-046A38?style=flat-square)](#4-reproducible-evaluation-for-ai-scientists)
+[![Benchmark](https://img.shields.io/badge/Deterministic%20Eval-100%25%20%7C%2023%20Checks-046A38?style=flat-square)](#4-reproducible-evaluation)
 [![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?style=flat-square)](#3-system-architecture)
 [![Languages](https://img.shields.io/badge/Indian%20Languages-10%20Supported-166534?style=flat-square)](#5-10-supported-indian-languages)
 [![Deploy](https://img.shields.io/badge/Deploy-Render%20%7C%20Docker-46E3B7?style=flat-square)](#8-one-click-live-deployment-render--docker)
@@ -62,7 +62,7 @@ flowchart LR
 
 ---
 
-## 4. Reproducible Evaluation (For AI Scientists)
+## 4. Reproducible Evaluation
 
 Run the zero-credit deterministic benchmark anytime via terminal or click **`📊 Metrics`** in the live UI (`GET /api/metrics`):
 

@@ -275,6 +275,43 @@ def _ensure_demo_family_and_event() -> None:
             "created_by": "AATHMIYA Sample Demo",
             "is_sample": True,
         })
+    if not get_event("E002"):
+        upsert_event({
+            "event_id": "E002",
+            "family_id": "FAM-DEMO",
+            "title": "Grandparents' Wedding in Tenali",
+            "title_te": "తెనాలిలో తాతమ్మ-తాతయ్య పెళ్ళి",
+            "description": "Second sample event showing multi-event cross-witness tracking inside one family.",
+            "created_by": "AATHMIYA Sample Demo",
+            "is_sample": True,
+        })
+
+
+def _seed_second_demo_event() -> None:
+    if list_claims("E002"):
+        return
+    if not get_speaker("grandmother") or not get_speaker("uncle"):
+        return
+    _ingest_interview_pipeline(
+        interview_id="IV-W01",
+        speaker_id="grandmother",
+        title="Ammamma's Wedding Recollection",
+        transcript="మా పెళ్ళి 1972లో తెనాలిలో సంక్రాంతి పండుగ సమయంలో జరిగింది.",
+        language="te-IN",
+        translation_en="Our wedding took place in Tenali in 1972 during the Sankranti festival.",
+        source_audio="ammamma_wedding_01.wav",
+        event_id="E002",
+    )
+    _ingest_interview_pipeline(
+        interview_id="IV-W02",
+        speaker_id="uncle",
+        title="Pedda Mamayya's Wedding Note",
+        transcript="నాకు గుర్తు — అది 1973లో తెనాలిలో జరిగింది, అప్పుడు ఉగాది దగ్గర్లో ఉంది.",
+        language="te-IN",
+        translation_en="As I remember, it was in 1973 in Tenali, close to Ugadi.",
+        source_audio="mamayya_wedding_02.wav",
+        event_id="E002",
+    )
 
 
 @app.on_event("startup")
@@ -282,6 +319,7 @@ def on_startup() -> None:
     init_db()
     _ensure_demo_family_and_event()
     seed_database_if_empty(force=False)
+    _seed_second_demo_event()
     seed_demo_users_if_empty()
 
 
@@ -311,7 +349,7 @@ def health():
 
 @app.get("/api/metrics")
 def get_evaluation_metrics():
-    """Live reproducible evaluation metrics for AI scientists & reviewers."""
+    """Live reproducible evaluation metrics for deterministic core modules."""
     return run_evaluation()
 
 
@@ -367,8 +405,9 @@ def reset_demo(user: Optional[Dict[str, Any]] = Depends(get_optional_user)):
                 segments=iv.get("segments", []),
                 event_id=EVENT_ID,
             )
+        _seed_second_demo_event()
         seed_demo_users_if_empty()
-        log_audit("RESET_DEMO", EVENT_ID, "Sample demo reset cleanly to 3 baseline Telugu witnesses (0 documents).", name, role)
+        log_audit("RESET_DEMO", EVENT_ID, "Sample demo reset cleanly to baseline witness testimonies (0 documents).", name, role)
         return {"ok": True, "event_id": EVENT_ID, "message": "Demo reset to 3 original witness memories (0 documents)!", "dossier": reconcile_event(EVENT_ID)}
 
     # Private family reset requires that family's admin

@@ -3012,6 +3012,7 @@
     async function gateDemoEnter(email, password) {
       document.getElementById("gate-login-email").value = email;
       document.getElementById("gate-login-pwd").value = password;
+      state.eventId = "E001";
       await gateLoginSubmit();
     }
 
@@ -3056,13 +3057,15 @@
 
     function enterAsGuest() {
       state.guestMode = true;
+      state.eventId = "E001";
       sessionStorage.setItem("aathmiya_guest", "1");
       pushRoute("#dossier");
       clearTimeout(state._gateTimer);
       const gate = document.getElementById("auth-gate");
       gate.classList.add("leaving");
       state._gateTimer = setTimeout(() => gate.classList.add("hidden"), 320);
-      toast("Exploring in Guest Preview — click 'Sign In / Join' anytime for full roles!");
+      loadAll();
+      toast("Exploring the 2 sample family events — click 'Sign In / Join' anytime to create your own private family!");
     }
 
     document.getElementById("gate-login-pwd").addEventListener("keydown", (e) => {

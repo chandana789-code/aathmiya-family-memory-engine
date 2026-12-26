@@ -1,4 +1,4 @@
-"""AATHMIYA — Reproducible Technical Evaluation Suite (for AI Scientists & Reviewers).
+"""AATHMIYA — Reproducible Technical Evaluation Suite.
 
 Evaluates AATHMIYA's deterministic core intelligence modules across labeled
 Telugu, English, and code-mixed oral-history test cases — zero API credits needed:
