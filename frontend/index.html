@@ -640,6 +640,169 @@
       .container { max-width: 100% !important; padding: 0 !important; }
       .card, .hero { box-shadow: none !important; break-inside: avoid; border: 1px solid #cbd5e1 !important; }
     }
+    /* ════════════════════════════════════════════════════════════════════════
+       SARVAM SUNRISE × PERIWINKLE SKY × OBSIDIAN PILL THEME
+       Matches the radiant saffron-to-periwinkle sovereign AI aesthetic!
+       ════════════════════════════════════════════════════════════════════════ */
+    :root {
+      --bg: #f6f8ff;
+      --paper: rgba(255, 255, 255, 0.9);
+      --paper-2: #edf1ff;
+      --ink: #18181b;
+      --muted: #4e566d;
+      --line: rgba(24, 24, 27, 0.1);
+      --terracotta: #ea580c;
+      --terracotta-soft: #ffedd5;
+      --indigo: #18181b;
+      --indigo-soft: #e6edff;
+      --forest: #046a38;
+      --forest-soft: #e6f6ed;
+      --ochre: #b45309;
+      --ochre-soft: #fef3c7;
+      --shadow: 0 18px 45px rgba(38, 52, 118, 0.08);
+    }
+
+    html, body {
+      background: #fafbff;
+      color: var(--ink);
+    }
+    body {
+      background:
+        radial-gradient(ellipse 95% 420px at 50% -60px, #ff7a1f 0%, #ff9b50 28%, #d2ddff 62%, #f8faff 92%) no-repeat,
+        linear-gradient(180deg, #eef2ff 0%, #fafbff 40%, #ffffff 100%);
+      min-height: 100vh;
+    }
+
+    .topbar {
+      background: rgba(255, 255, 255, 0.58);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 4px 24px rgba(24, 24, 27, 0.04);
+    }
+    button, .btn {
+      border-radius: 999px;
+      border: 1px solid rgba(24, 24, 27, 0.12);
+      background: rgba(255, 255, 255, 0.92);
+      color: #18181b;
+      box-shadow: 0 2px 8px rgba(24, 24, 27, 0.04);
+    }
+    button:hover {
+      background: #fff;
+      border-color: rgba(234, 88, 12, 0.35);
+      box-shadow: 0 6px 18px rgba(234, 88, 12, 0.1);
+    }
+    .btn-primary, .btn-indigo {
+      background: #18181b !important;
+      border-color: #18181b !important;
+      color: #ffffff !important;
+      box-shadow: 0 8px 22px rgba(24, 24, 27, 0.22);
+    }
+    .btn-primary:hover, .btn-indigo:hover {
+      background: #2c2c34 !important;
+      border-color: #2c2c34 !important;
+      transform: translateY(-1px);
+    }
+
+    .hero, .card {
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 20px 50px rgba(40, 56, 125, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      border-radius: 22px;
+    }
+    .event-bar, .lang-bar {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 18px;
+      box-shadow: 0 10px 28px rgba(40, 56, 125, 0.06);
+    }
+    .ev-pill.active, .lang-pill.active {
+      background: #18181b;
+      color: #fff;
+      border-color: #18181b;
+      box-shadow: 0 6px 16px rgba(24, 24, 27, 0.2);
+    }
+    .kpi {
+      background: linear-gradient(160deg, rgba(255,255,255,0.95), rgba(232,238,255,0.7));
+      border: 1px solid rgba(255,255,255,0.9);
+      border-radius: 16px;
+    }
+
+    /* Radiant Sarvam Sunrise × Periwinkle Welcome Gate */
+    .india-ribbon {
+      height: 3px;
+      background: linear-gradient(90deg, #ff6e14 0%, #ffffff 50%, #046a38 100%);
+    }
+    #auth-gate {
+      background:
+        radial-gradient(ellipse 100% 58% at 50% -8%, #ff6b0d 0%, #ff8b38 30%, #c6d6ff 66%, #f8faff 96%) !important;
+    }
+    .gate-hero {
+      background:
+        radial-gradient(ellipse 95% 58% at 38% 4%, rgba(255, 110, 20, 0.96) 0%, rgba(255, 146, 70, 0.85) 36%, rgba(188, 206, 255, 0.65) 72%, rgba(244, 247, 255, 0.92) 100%) !important;
+      color: #18181b !important;
+    }
+    .tiranga-wave {
+      background: radial-gradient(circle at 50% 35%, rgba(255,255,255,0.34), transparent 58%) !important;
+      opacity: 0.9;
+    }
+    .gate-chakra, .gate-chakra-outer {
+      opacity: 0.14 !important;
+      filter: none !important;
+    }
+    .gate-chakra circle, .gate-chakra line, .gate-chakra-outer circle { stroke: #1e3a8a !important; }
+    .gate-headline { color: #18181b !important; text-shadow: none !important; font-weight: 500; letter-spacing: -0.025em; }
+    .gate-headline .tricolor-text {
+      background: linear-gradient(90deg, #18181b 0%, #9a3412 50%, #1e3a8a 100%) !important;
+      -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important;
+    }
+    .gate-te { color: #7c2d12 !important; }
+    .gate-desc { color: #2d3448 !important; }
+    .gate-tag {
+      background: rgba(255, 255, 255, 0.42) !important;
+      border: 1px solid rgba(255, 255, 255, 0.72) !important;
+      color: #18181b !important;
+      backdrop-filter: blur(10px);
+    }
+    .gate-feat {
+      background: rgba(255, 255, 255, 0.62) !important;
+      border: 1px solid rgba(255, 255, 255, 0.85) !important;
+      color: #18181b !important;
+      box-shadow: 0 8px 24px rgba(40, 56, 125, 0.06);
+    }
+    .gate-feat strong { color: #18181b !important; }
+    .gate-feat span { color: #475569 !important; }
+    .gate-chip {
+      background: rgba(255, 255, 255, 0.75) !important;
+      border: 1px solid rgba(24, 24, 27, 0.1) !important;
+      color: #18181b !important;
+    }
+    .gate-foot { color: #334155 !important; }
+    .gate-panel {
+      background:
+        radial-gradient(ellipse 90% 55% at 70% 8%, rgba(255, 138, 61, 0.42), transparent 62%),
+        radial-gradient(ellipse 85% 60% at 30% 95%, rgba(186, 206, 255, 0.72), transparent 65%),
+        linear-gradient(180deg, #e7eeff 0%, #f8faff 60%, #ffffff 100%) !important;
+    }
+    .gate-card-rim {
+      background: linear-gradient(145deg, rgba(255,110,20,0.55) 0%, rgba(255,255,255,0.95) 45%, rgba(147,178,255,0.75) 100%) !important;
+      box-shadow: 0 28px 70px rgba(32, 48, 120, 0.14) !important;
+    }
+    .gate-card { background: rgba(255, 255, 255, 0.92) !important; }
+    .gate-seg button.active {
+      background: #18181b !important; color: #fff !important;
+      border-radius: 999px !important;
+    }
+    .gate-seg { border-radius: 999px !important; background: #edf1ff !important; }
+    .gate-submit {
+      border-radius: 999px !important;
+      background: #18181b !important;
+      box-shadow: 0 12px 28px rgba(24, 24, 27, 0.24) !important;
+    }
+    .gate-submit:hover { background: #2d2d35 !important; }
+    .flourish-svg { display: block; margin-bottom: 10px; opacity: 0.95; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -705,6 +868,14 @@
       </div>
 
       <div style="position:relative; z-index:1;">
+        <!-- Delicate Heritage Filigree Scroll Flourish -->
+        <svg class="flourish-svg anim-2" viewBox="0 0 260 28" width="180" height="20" fill="none" aria-hidden="true">
+          <path d="M4 22 H105 C115 22 120 14 114 8 C110 4 103 6 105 12 C106 15 110 15 110 12" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+          <path d="M256 22 H155 C145 22 140 14 146 8 C150 4 157 6 155 12 C154 15 150 15 150 12" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+          <path d="M98 18 C90 12 82 10 72 13 C80 18 88 20 98 18Z" fill="#ffffff" opacity="0.88"/>
+          <path d="M162 18 C170 12 178 10 188 13 C180 18 172 20 162 18Z" fill="#ffffff" opacity="0.88"/>
+          <circle cx="130" cy="14" r="3" fill="#ffffff"/>
+        </svg>
         <div class="gate-tag anim-2">
           <svg class="flag-svg" viewBox="0 0 27 18" aria-hidden="true">
             <rect width="27" height="6" fill="#FF671F"/>
@@ -1923,6 +2094,7 @@
             ${q.status === "open" ? `
               <div class="q-actions">
                 <button class="btn-sm" onclick="speakQuestionByIndex(${idx})">🔊 Speak ${esc(langLabel)} (Bulbul)</button>
+                <button class="btn-sm" onclick="shareViaWhatsApp(${idx})" style="border-color:#16a34a; color:#046a38;">📲 Ask via WhatsApp</button>
                 ${isTop && state.demoFollowup ? `<button class="btn-sm btn-primary" onclick="runDemoFollowup('${esc(q.question_id)}')">⚡ Simulate Witness Answer (Live Loop)</button>` : ""}
               </div>
               <div id="audio-slot-${idx}" style="margin-top:8px;"></div>
@@ -2051,6 +2223,22 @@
       });
       toast(`Entity alias marked as ${status}.`);
       loadAll();
+    }
+
+    function shareViaWhatsApp(idx) {
+      const q = state.dossier?.next_questions?.[idx];
+      if (!q) return;
+      const isTop = idx === 0 && q.status === "open";
+      const nativeQ = (isTop && state.lang !== "te-IN" && state.localizedQuestion) ? state.localizedQuestion : q.question_te;
+      const curLang = state.languages.find(l => l.code === state.lang);
+      const greeting = curLang?.greeting || "Namaskaram";
+      const evTitle = state.dossier?.title || "our family story";
+      const liveUrl = window.location.origin + "/#dossier";
+      const msg = `${greeting}! We are reconstructing "${evTitle}" on AATHMIYA.\n\nQuick question for ${q.recommended_witness_name}:\n${nativeQ}\n\n(${q.question_en})\n\nReply with a short voice note here: ${liveUrl}`;
+      navigator.clipboard?.writeText(msg).catch(() => {});
+      const waUrl = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      window.open(waUrl, "_blank", "noopener,noreferrer");
+      toast("WhatsApp question ready & copied to clipboard!");
     }
 
     function speakQuestionByIndex(idx) {
