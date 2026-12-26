@@ -113,6 +113,7 @@ Implemented in [`backend/sarvam_service.py`](backend/sarvam_service.py) with ser
 | **Bulbul** (Text-to-Speech) | `bulbul:v4-flash` *(fallback: `bulbul:v3`)* | `POST /text-to-speech` | Low-latency spoken Telugu synthesis for follow-up questions |
 | **Document AI** (Sarvam Vision) | `doc-ai:v1/parse` | `POST /doc-ai/v1/job/parse` | Parses scanned certificates, ration cards & admission registers to triangulate physical proof against oral memories |
 | **Sarvam Prism** (Decisions API) | `sarvam-prism` | `POST /v2/systemone` | Calibrated System-1 probability audit classifying firsthand vs hearsay, evidence class & follow-up need |
+| **Dictate** (Smart Voice Dictation) | `dictate-v1` *(fallback: `saaras:v4`)* | `POST /v2/dictate` | Keyterm-aware elder voice dictation for event titles & notes (cleanly spells Telugu kinship names & places, strips fillers) |
 
 *Hybrid Demo Mode:* If `SARVAM_API_KEY` is omitted, AATHMIYA runs cleanly using local deterministic extraction, built-in Telugu question templates, and browser speech synthesis.
 
@@ -211,3 +212,6 @@ AATHMIYA/
 
 ---
 
+## License
+
+Built for the **Sarvam AI Year-End Hackathon (Dec 25–30, 2026)**. See repository owner for licensing inquiries.

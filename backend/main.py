@@ -1,4 +1,8 @@
+"""AATHMIYA — FastAPI Backend Server.
 
+Multilingual, evidence-grounded cross-witness family-history reconstruction
+engine powered by Sarvam AI (Saaras v4, Sarvam-105B, Mayura/Translate, Bulbul v4 Flash).
+"""
 from __future__ import annotations
 
 import json
@@ -514,12 +518,12 @@ async def transcribe_snippet(
 
     try:
         with saved_path.open("rb") as f:
-            stt = sarvam_service.transcribe_audio(
+            stt = sarvam_service.dictate_audio(
                 file_obj=f,
                 filename=safe_name,
                 content_type=file.content_type or "audio/webm",
-                mode="transcribe",
                 language_code=language_code,
+                mode="codemix",
             )
     finally:
         # Clean up temporary snippet audio

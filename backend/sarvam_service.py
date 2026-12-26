@@ -50,6 +50,7 @@ class SarvamService:
                 "tts": "bulbul:v4-flash",
                 "doc_ai": "doc-ai:v1/parse",
                 "prism": "sarvam-prism",
+                "dictate": "dictate-v1",
             },
         }
 
@@ -481,6 +482,70 @@ class SarvamService:
                 "needs_followup": {"answer": needs_fu, "probability": 0.79 if needs_fu else 0.28},
             },
         }
+
+    # ── 7. Sarvam Dictate: Clean Keyterm-Aware Elder Voice Dictation (/v2/dictate)
+    def dictate_audio(
+        self,
+        file_obj: BinaryIO,
+        filename: str,
+        content_type: str = "audio/webm",
+        language_code: str = "te-IN",
+        mode: str = "codemix",
+        vocabulary: Optional[list] = None,
+        context: str = "Indian family oral-history memory entry mentioning relatives, villages, festivals, and years.",
+    ) -> Dict[str, Any]:
+        """Turn raw elder speech (fillers, self-corrections, kinship names) into clean text via Sarvam Dictate v1.
+        Automatically falls back to Saaras v4 STT if Dictate returns an error or is unavailable.
+        """
+        if not self.is_live:
+            return {
+                "ok": False,
+                "mode": "demo_fallback",
+                "model": "dictate-v1",
+                "error": "SARVAM_API_KEY not configured for live Dictate v1.",
+            }
+        vocab = vocabulary or [
+            "Vijayawada", "Bezawada", "Kanchikacherla", "Guntur", "Tenali",
+            "Ammamma", "Nanamma", "Pedda Mamayya", "Babai", "Pedananna",
+            "Subbarao garu", "Godavari floods", "Sankranti", "Ugadi", "Kanaka Durga",
+        ]
+        try:
+            with httpx.Client(timeout=35.0) as http:
+                r = http.post(
+                    f"{SARVAM_BASE}/v2/dictate",
+                    headers=self._headers(json_body=False),
+                    files={"file": (filename, file_obj, content_type)},
+                    data={
+                        "model": "dictate-v1",
+                        "language_code": language_code,
+                        "mode": mode,
+                        "vocabulary": json.dumps(vocab, ensure_ascii=False),
+                        "context": context,
+                    },
+                )
+            if r.status_code < 400:
+                data = r.json()
+                txt = (data.get("transcript") or data.get("text") or "").strip()
+                if txt:
+                    return {
+                        "ok": True,
+                        "mode": "sarvam_live",
+                        "model": "dictate-v1",
+                        "transcript": txt,
+                        "language_code": data.get("language_code", language_code),
+                    }
+        except Exception:
+            pass
+
+        # Clean fallback to Saaras v4 so elder voice input always succeeds!
+        file_obj.seek(0)
+        return self.transcribe_audio(
+            file_obj=file_obj,
+            filename=filename,
+            content_type=content_type,
+            mode="transcribe",
+            language_code=language_code,
+        )
 
 
 sarvam_service = SarvamService()
