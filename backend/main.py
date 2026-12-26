@@ -1,8 +1,4 @@
-"""AATHMIYA — FastAPI Backend Server.
 
-Multilingual, evidence-grounded cross-witness family-history reconstruction
-engine powered by Sarvam AI (Saaras v4, Sarvam-105B, Mayura/Translate, Bulbul v4 Flash).
-"""
 from __future__ import annotations
 
 import json
