@@ -53,6 +53,7 @@ def public_user(u: Dict[str, Any]) -> Dict[str, Any]:
         "bio": u.get("bio") or "",
         "allow_ai_processing": bool(u.get("allow_ai_processing", 1)),
         "linked_speaker_id": u.get("linked_speaker_id"),
+        "family_id": u.get("family_id") or "FAM-DEMO",
         "created_at": u.get("created_at"),
     }
 

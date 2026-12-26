@@ -1,4 +1,10 @@
+"""Information-Gain Next-Best-Question (NBQ) Generator.
 
+Ranks follow-up interview questions by how much uncertainty they eliminate
+inside the Event Dossier, routes each question to the most knowledgeable living
+relative, and produces natural spoken Telugu + English versions ready for
+Sarvam Bulbul v4 Flash Text-to-Speech.
+"""
 from __future__ import annotations
 
 import uuid

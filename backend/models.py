@@ -182,6 +182,8 @@ class RegisterRequest(BaseModel):
     relation: Optional[str] = "Family Member"
     birth_year: Optional[int] = None
     allow_ai_processing: bool = True
+    family_name: Optional[str] = ""     # Start a brand-new private family space
+    invite_code: Optional[str] = ""     # OR join an existing family (e.g., DEMO-87 or AATH-XXXX)
 
 
 class LoginRequest(BaseModel):

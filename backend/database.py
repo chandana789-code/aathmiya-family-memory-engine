@@ -131,8 +131,18 @@ def init_db() -> None:
                 created_at TEXT NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS families (
+                family_id TEXT PRIMARY KEY,
+                family_name TEXT NOT NULL,
+                invite_code TEXT UNIQUE NOT NULL,
+                created_by TEXT DEFAULT 'System',
+                is_demo INTEGER DEFAULT 0,
+                created_at TEXT NOT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS events (
                 event_id TEXT PRIMARY KEY,
+                family_id TEXT DEFAULT 'FAM-DEMO',
                 title TEXT NOT NULL,
                 title_te TEXT DEFAULT '',
                 description TEXT DEFAULT '',
@@ -163,12 +173,21 @@ def init_db() -> None:
             );
             """
         )
-        # Safe migration for pre-existing audit_log tables
+        # Safe migrations for pre-existing databases
         cols = {r["name"] for r in conn.execute("PRAGMA table_info(audit_log)").fetchall()}
         if "actor_name" not in cols:
             conn.execute("ALTER TABLE audit_log ADD COLUMN actor_name TEXT DEFAULT 'System'")
         if "actor_role" not in cols:
             conn.execute("ALTER TABLE audit_log ADD COLUMN actor_role TEXT DEFAULT 'system'")
+        ucols = {r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
+        if "family_id" not in ucols:
+            conn.execute("ALTER TABLE users ADD COLUMN family_id TEXT DEFAULT 'FAM-DEMO'")
+        ecols = {r["name"] for r in conn.execute("PRAGMA table_info(events)").fetchall()}
+        if "family_id" not in ecols:
+            conn.execute("ALTER TABLE events ADD COLUMN family_id TEXT DEFAULT 'FAM-DEMO'")
+        scols = {r["name"] for r in conn.execute("PRAGMA table_info(speakers)").fetchall()}
+        if "family_id" not in scols:
+            conn.execute("ALTER TABLE speakers ADD COLUMN family_id TEXT DEFAULT 'FAM-DEMO'")
 
 
 def log_audit(
@@ -203,6 +222,50 @@ def clear_all_data(keep_users: bool = True) -> None:
         if not keep_users:
             conn.execute("DELETE FROM sessions")
             conn.execute("DELETE FROM users")
+            conn.execute("DELETE FROM families")
+
+
+# ── Multi-Family Spaces (strict family_id isolation!) ─────────────────────────
+def upsert_family(f: Dict[str, Any]) -> None:
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT OR REPLACE INTO families
+            (family_id, family_name, invite_code, created_by, is_demo, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                f["family_id"],
+                f["family_name"].strip(),
+                f["invite_code"].strip().upper(),
+                f.get("created_by", "System"),
+                1 if f.get("is_demo") else 0,
+                f.get("created_at", datetime.now(timezone.utc).isoformat()),
+            ),
+        )
+
+
+def get_family(family_id: str) -> Optional[Dict[str, Any]]:
+    with get_conn() as conn:
+        row = conn.execute("SELECT * FROM families WHERE family_id = ?", (family_id,)).fetchone()
+    if not row:
+        return None
+    d = dict(row)
+    d["is_demo"] = bool(d.get("is_demo"))
+    return d
+
+
+def get_family_by_invite_code(invite_code: str) -> Optional[Dict[str, Any]]:
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT * FROM families WHERE UPPER(invite_code) = ?",
+            (invite_code.strip().upper(),),
+        ).fetchone()
+    if not row:
+        return None
+    d = dict(row)
+    d["is_demo"] = bool(d.get("is_demo"))
+    return d
 
 
 # ── Primary Evidence Documents (Sarvam Document AI) ───────────────────────────
@@ -253,11 +316,12 @@ def upsert_event(e: Dict[str, Any]) -> None:
         conn.execute(
             """
             INSERT OR REPLACE INTO events
-            (event_id, title, title_te, description, created_by, is_sample, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            (event_id, family_id, title, title_te, description, created_by, is_sample, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 e["event_id"],
+                e.get("family_id", "FAM-DEMO"),
                 e["title"].strip(),
                 e.get("title_te", "").strip(),
                 e.get("description", "").strip(),
@@ -268,17 +332,30 @@ def upsert_event(e: Dict[str, Any]) -> None:
         )
 
 
-def list_events() -> List[Dict[str, Any]]:
+def list_events(family_id: Optional[str] = None) -> List[Dict[str, Any]]:
     with get_conn() as conn:
-        rows = conn.execute(
-            """
-            SELECT e.*,
-                   (SELECT COUNT(*) FROM claims c WHERE c.event_id = e.event_id) AS claim_count,
-                   (SELECT COUNT(DISTINCT c.speaker_id) FROM claims c WHERE c.event_id = e.event_id) AS witness_count
-            FROM events e
-            ORDER BY e.is_sample DESC, e.created_at DESC
-            """
-        ).fetchall()
+        if family_id:
+            rows = conn.execute(
+                """
+                SELECT e.*,
+                       (SELECT COUNT(*) FROM claims c WHERE c.event_id = e.event_id) AS claim_count,
+                       (SELECT COUNT(DISTINCT c.speaker_id) FROM claims c WHERE c.event_id = e.event_id) AS witness_count
+                FROM events e
+                WHERE e.family_id = ?
+                ORDER BY e.is_sample DESC, e.created_at DESC
+                """,
+                (family_id,),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                """
+                SELECT e.*,
+                       (SELECT COUNT(*) FROM claims c WHERE c.event_id = e.event_id) AS claim_count,
+                       (SELECT COUNT(DISTINCT c.speaker_id) FROM claims c WHERE c.event_id = e.event_id) AS witness_count
+                FROM events e
+                ORDER BY e.is_sample DESC, e.created_at DESC
+                """
+            ).fetchall()
     out = []
     for r in rows:
         d = dict(r)
@@ -310,8 +387,8 @@ def create_user(u: Dict[str, Any]) -> None:
             INSERT INTO users (
                 user_id, email, password_hash, display_name, telugu_label,
                 relation, birth_year, role, bio, allow_ai_processing,
-                linked_speaker_id, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                linked_speaker_id, family_id, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 u["user_id"],
@@ -325,6 +402,7 @@ def create_user(u: Dict[str, Any]) -> None:
                 u.get("bio", ""),
                 1 if u.get("allow_ai_processing", True) else 0,
                 u.get("linked_speaker_id"),
+                u.get("family_id", "FAM-DEMO"),
                 u.get("created_at", datetime.now(timezone.utc).isoformat()),
             ),
         )
@@ -344,9 +422,12 @@ def get_user_by_id(user_id: str) -> Optional[Dict[str, Any]]:
     return dict(row) if row else None
 
 
-def list_users() -> List[Dict[str, Any]]:
+def list_users(family_id: Optional[str] = None) -> List[Dict[str, Any]]:
     with get_conn() as conn:
-        rows = conn.execute("SELECT * FROM users ORDER BY created_at ASC").fetchall()
+        if family_id:
+            rows = conn.execute("SELECT * FROM users WHERE family_id = ? ORDER BY created_at ASC", (family_id,)).fetchall()
+        else:
+            rows = conn.execute("SELECT * FROM users ORDER BY created_at ASC").fetchall()
     return [dict(r) for r in rows]
 
 
@@ -429,11 +510,12 @@ def upsert_speaker(s: Dict[str, Any]) -> None:
         conn.execute(
             """
             INSERT OR REPLACE INTO speakers
-            (speaker_id, display_name, telugu_label, relation, birth_year, role_note, color)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            (speaker_id, family_id, display_name, telugu_label, relation, birth_year, role_note, color)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 s["speaker_id"],
+                s.get("family_id", "FAM-DEMO"),
                 s["display_name"],
                 s["telugu_label"],
                 s["relation"],
@@ -444,9 +526,12 @@ def upsert_speaker(s: Dict[str, Any]) -> None:
         )
 
 
-def list_speakers() -> List[Dict[str, Any]]:
+def list_speakers(family_id: Optional[str] = None) -> List[Dict[str, Any]]:
     with get_conn() as conn:
-        rows = conn.execute("SELECT * FROM speakers ORDER BY birth_year ASC").fetchall()
+        if family_id:
+            rows = conn.execute("SELECT * FROM speakers WHERE family_id = ? ORDER BY birth_year ASC", (family_id,)).fetchall()
+        else:
+            rows = conn.execute("SELECT * FROM speakers ORDER BY birth_year ASC").fetchall()
     return [dict(r) for r in rows]
 
 
