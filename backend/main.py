@@ -673,6 +673,41 @@ def attach_demo_certificate(
     return {"ok": True, "doc_id": doc_id, "dossier": ing["dossier"], "documents": list_documents(event_id or EVENT_ID)}
 
 
+@app.post("/api/prism/audit-claim")
+def prism_audit_claim_endpoint(
+    payload: Dict[str, Any],
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
+    """Run calibrated System-1 epistemic verification on a claim via Sarvam Prism."""
+    claim_id = payload.get("claim_id")
+    text = str(payload.get("text") or "").strip()
+    speaker_name = str(payload.get("speaker_name") or "Witness")
+    slot = str(payload.get("slot") or "move_year")
+    event_title = str(payload.get("event_title") or EVENT_TITLE)
+
+    if claim_id and not text:
+        for c in list_claims():
+            if c["claim_id"] == claim_id:
+                text = f"{c['original_text']} ({c['english_gloss']})"
+                speaker_name = c.get("speaker_name", speaker_name)
+                slot = c.get("slot", slot)
+                event_title = c.get("event_title", event_title)
+                break
+
+    if not text:
+        raise HTTPException(status_code=400, detail="Claim text or valid claim_id required.")
+
+    result = sarvam_service.prism_audit_claim(
+        claim_text=text,
+        speaker_name=speaker_name,
+        slot=slot,
+        event_title=event_title,
+    )
+    name, role = _actor(user)
+    log_audit("PRISM_AUDIT", claim_id or "CUSTOM", f"Calibrated epistemic check via sarvam-prism ({result.get('mode')}).", name, role)
+    return result
+
+
 @app.post("/api/translate")
 def translate_text(payload: TranslateRequest):
     return sarvam_service.translate(
