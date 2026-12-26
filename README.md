@@ -114,6 +114,7 @@ Implemented in [`backend/sarvam_service.py`](backend/sarvam_service.py) with ser
 | **Document AI** (Sarvam Vision) | `doc-ai:v1/parse` | `POST /doc-ai/v1/job/parse` | Parses scanned certificates, ration cards & admission registers to triangulate physical proof against oral memories |
 | **Sarvam Prism** (Decisions API) | `sarvam-prism` | `POST /v2/systemone` | Calibrated System-1 probability audit classifying firsthand vs hearsay, evidence class & follow-up need |
 | **Dictate** (Smart Voice Dictation) | `dictate-v1` *(fallback: `saaras:v4`)* | `POST /v2/dictate` | Keyterm-aware elder voice dictation for event titles & notes (cleanly spells Telugu kinship names & places, strips fillers) |
+| **Voice Agents** (Elder Kiosk Mode) | `sarvam-105b-conversations` | `POST /v2/chat/completions` | Bidirectional calm voice-only grandparent interviewer (`Dictate/Saaras → 105B-Conversations → Bulbul`) across 10 languages |
 
 *Hybrid Demo Mode:* If `SARVAM_API_KEY` is omitted, AATHMIYA runs cleanly using local deterministic extraction, built-in Telugu question templates, and browser speech synthesis.
 

@@ -35,6 +35,8 @@ from database import (
     delete_session,
     get_audit_log,
     get_event,
+    get_family,
+    get_family_by_invite_code,
     get_speaker,
     get_user_by_email,
     get_user_by_id,
@@ -57,6 +59,7 @@ from database import (
     update_user_role,
     upsert_entity_link,
     upsert_event,
+    upsert_family,
     upsert_speaker,
     verify_claim,
 )
@@ -197,14 +200,7 @@ def seed_database_if_empty(force: bool = False) -> bool:
     if not SAMPLE_DATA_PATH.exists():
         return False
     data = json.loads(SAMPLE_DATA_PATH.read_text(encoding="utf-8"))
-    upsert_event({
-        "event_id": EVENT_ID,
-        "title": EVENT_TITLE,
-        "title_te": EVENT_TITLE_TE,
-        "description": "Sample 3-witness Telugu family relocation story demonstrating Temporal Anchor Algebra.",
-        "created_by": "AATHMIYA Sample Demo",
-        "is_sample": True,
-    })
+    _ensure_demo_family_and_event()
     for spk in data.get("speakers", []):
         upsert_speaker(spk)
     for iv in data.get("interviews", []):
@@ -254,9 +250,35 @@ def seed_demo_users_if_empty() -> None:
     })
 
 
+def _family_id(user: Optional[Dict[str, Any]]) -> str:
+    return (user or {}).get("family_id") or "FAM-DEMO"
+
+
+def _ensure_demo_family_and_event() -> None:
+    if not get_family("FAM-DEMO"):
+        upsert_family({
+            "family_id": "FAM-DEMO",
+            "family_name": "Sample Vijayawada Family (Demo)",
+            "invite_code": "DEMO-87",
+            "created_by": "AATHMIYA Sample Demo",
+            "is_demo": True,
+        })
+    if not get_event(EVENT_ID):
+        upsert_event({
+            "event_id": EVENT_ID,
+            "family_id": "FAM-DEMO",
+            "title": EVENT_TITLE,
+            "title_te": EVENT_TITLE_TE,
+            "description": "Sample 3-witness Telugu family relocation story demonstrating Temporal Anchor Algebra.",
+            "created_by": "AATHMIYA Sample Demo",
+            "is_sample": True,
+        })
+
+
 @app.on_event("startup")
 def on_startup() -> None:
     init_db()
+    _ensure_demo_family_and_event()
     seed_database_if_empty(force=False)
     seed_demo_users_if_empty()
 
@@ -338,10 +360,11 @@ def get_demo_followup():
     return data.get("demo_followup_answer", {})
 
 
-# ── Core Dossier, Multi-Events & Witnesses ────────────────────────────────────
+# ── Core Dossier, Multi-Family & Multi-Events ─────────────────────────────────
 @app.get("/api/events")
-def get_events():
-    return {"events": list_events()}
+def get_events(user: Optional[Dict[str, Any]] = Depends(get_optional_user)):
+    fam_id = _family_id(user)
+    return {"family_id": fam_id, "family": get_family(fam_id), "events": list_events(fam_id)}
 
 
 @app.post("/api/events")
@@ -354,8 +377,10 @@ def create_family_event(
         raise HTTPException(status_code=400, detail="Event title must be at least 3 characters.")
     ev_id = f"E-{uuid.uuid4().hex[:5].upper()}"
     name, role = _actor(user)
+    fam_id = _family_id(user)
     upsert_event({
         "event_id": ev_id,
+        "family_id": fam_id,
         "title": title,
         "title_te": (payload.title_te or "").strip(),
         "description": (payload.description or "").strip(),
@@ -363,19 +388,68 @@ def create_family_event(
         "is_sample": False,
     })
     log_audit("EVENT_CREATED", ev_id, f"Created new family event '{title}'.", name, role)
-    return {"ok": True, "event_id": ev_id, "events": list_events(), "dossier": reconcile_event(ev_id)}
+    return {"ok": True, "event_id": ev_id, "events": list_events(fam_id), "dossier": reconcile_event(ev_id)}
 
 
 @app.get("/api/dossier")
-def get_dossier(event_id: str = EVENT_ID):
-    if not get_event(event_id):
-        event_id = EVENT_ID
+def get_dossier(
+    event_id: str = "",
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
+    fam_id = _family_id(user)
+    fam = get_family(fam_id)
+    fam_events = list_events(fam_id)
+    fam_speakers = list_speakers(fam_id)
+
+    # Strict family isolation: never expose another family's event!
+    selected_ev = None
+    if event_id:
+        cand = get_event(event_id)
+        if cand and cand.get("family_id", "FAM-DEMO") == fam_id:
+            selected_ev = cand["event_id"]
+    if not selected_ev:
+        selected_ev = fam_events[0]["event_id"] if fam_events else None
+
+    if not selected_ev:
+        empty_dossier = {
+            "event_id": "",
+            "title": f"Welcome to {fam['family_name'] if fam else 'Your Private Family Archive'}",
+            "title_te": "మీ ప్రైవేట్ కుటుంబ చరిత్రను ప్రారంభించండి",
+            "is_sample": False,
+            "summary": "This private family space is brand new — ZERO other families' data is shown here. Click '+ New Family Event' above to add your first memory (or tap 🎙 Speak if you prefer talking)!",
+            "witness_count": len(fam_speakers),
+            "total_claims": 0,
+            "corroborated_count": 0,
+            "disputed_count": 0,
+            "inferred_count": 0,
+            "missing_count": 7,
+            "evidence_score": 0,
+            "resolved_year_window": None,
+            "year_resolution_explanation": None,
+            "slots": [],
+            "timeline_bars": [],
+            "next_questions": [],
+            "entity_links": [],
+        }
+        return {
+            "dossier": empty_dossier,
+            "family": fam,
+            "events": [],
+            "documents": [],
+            "speakers": fam_speakers,
+            "interviews": [],
+            "audit_log": get_audit_log(15),
+            "sarvam": sarvam_service.status(),
+            "languages": SUPPORTED_LANGUAGES,
+        }
+
     return {
-        "dossier": reconcile_event(event_id),
-        "events": list_events(),
-        "documents": list_documents(event_id),
-        "speakers": list_speakers(),
-        "interviews": list_interviews(),
+        "dossier": reconcile_event(selected_ev),
+        "family": fam,
+        "events": fam_events,
+        "documents": list_documents(selected_ev),
+        "speakers": fam_speakers,
+        "interviews": [iv for iv in list_interviews() if iv["speaker_id"] in {s["speaker_id"] for s in fam_speakers}],
         "audit_log": get_audit_log(20),
         "sarvam": sarvam_service.status(),
         "languages": SUPPORTED_LANGUAGES,
@@ -708,6 +782,90 @@ def prism_audit_claim_endpoint(
     return result
 
 
+@app.post("/api/voice-agent/turn")
+async def voice_agent_turn(
+    file: UploadFile = File(...),
+    speaker_id: str = Form("grandmother"),
+    language_code: str = Form("te-IN"),
+    event_id: str = Form(EVENT_ID),
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
+    """Bidirectional Elder Voice Agent turn:
+    1) Dictate v1 / Saaras v4 transcribes elder speech
+    2) Claims are extracted & saved straight into the active family event dossier
+    3) sarvam-105b-conversations replies warmly with the next spoken follow-up
+    4) Bulbul TTS synthesizes the spoken reply in the elder's chosen Indian language!
+    """
+    safe_name = f"va_{uuid.uuid4().hex[:8]}_{Path(file.filename or 'turn.webm').name}"
+    saved_path = UPLOAD_DIR / safe_name
+    content = await file.read()
+    saved_path.write_bytes(content)
+
+    with saved_path.open("rb") as f:
+        stt = sarvam_service.dictate_audio(
+            file_obj=f,
+            filename=safe_name,
+            content_type=file.content_type or "audio/webm",
+            language_code=language_code,
+            mode="codemix",
+        )
+    if not stt.get("ok") or not (stt.get("transcript") or "").strip():
+        return {"ok": False, "error": stt.get("error", "Could not hear speech — please tap and speak again.")}
+
+    transcript = stt["transcript"].strip()
+    fam_id = _family_id(user)
+    ev = get_event(event_id)
+    ev_title = ev["title"] if ev else EVENT_TITLE
+    if ev and ev.get("family_id", "FAM-DEMO") != fam_id:
+        event_id = (list_events(fam_id)[0]["event_id"] if list_events(fam_id) else EVENT_ID)
+
+    # Ensure valid speaker inside family
+    spk = get_speaker(speaker_id)
+    if not spk:
+        spk_list = list_speakers(fam_id)
+        speaker_id = spk_list[0]["speaker_id"] if spk_list else "grandmother"
+        spk = get_speaker(speaker_id)
+
+    translation_en = None
+    if sarvam_service.is_live and not language_code.startswith("en"):
+        tr = sarvam_service.translate(transcript, language_code, "en-IN", mode="conversational")
+        if tr.get("ok"):
+            translation_en = tr["translated_text"]
+
+    name, role = _actor(user)
+    ing = _ingest_interview_pipeline(
+        interview_id=f"IV-{uuid.uuid4().hex[:5].upper()}",
+        speaker_id=speaker_id,
+        title="Elder Voice Agent Conversation",
+        transcript=transcript,
+        language=language_code,
+        translation_en=translation_en,
+        source_audio=safe_name,
+        actor_name=name,
+        actor_role=role,
+        event_id=event_id,
+    )
+
+    reply = sarvam_service.voice_agent_reply(
+        user_text=translation_en or transcript,
+        language_code=language_code,
+        event_title=ev_title,
+        speaker_name=spk["display_name"] if spk else "Elder",
+    )
+    tts = sarvam_service.text_to_speech(text=reply["reply_native"], language_code=language_code)
+    log_audit("VOICE_AGENT_TURN", ing["interview_id"], f"Voice Agent turn via {reply['model']} ({language_code}).", name, role)
+    return {
+        "ok": True,
+        "transcript": transcript,
+        "translation_en": translation_en,
+        "stt_model": stt.get("model", "dictate-v1"),
+        "reply": reply,
+        "tts": tts,
+        "claims_extracted": ing["claims_extracted"],
+        "dossier": ing["dossier"],
+    }
+
+
 @app.post("/api/translate")
 def translate_text(payload: TranslateRequest):
     return sarvam_service.translate(
@@ -777,11 +935,34 @@ def register_user(payload: RegisterRequest):
 
     uid = f"U-{uuid.uuid4().hex[:6].upper()}"
     spk_id = f"member_{uid.lower()}"
-    role = "admin" if count_users() == 0 else "member"
 
-    # Also register this family member as a selectable Witness so they can contribute testimonies!
+    # Resolve Family Space: join existing by invite_code OR create a brand-new PRIVATE family!
+    invite = (payload.invite_code or "").strip().upper()
+    fam_name_input = (payload.family_name or "").strip()
+    if invite:
+        fam = get_family_by_invite_code(invite)
+        if not fam:
+            raise HTTPException(status_code=404, detail=f"Family invite code '{invite}' not found. Leave blank to start your own new family!")
+        fam_id = fam["family_id"]
+        role = "member"
+    else:
+        fam_id = f"FAM-{uuid.uuid4().hex[:6].upper()}"
+        new_code = f"AATH-{uuid.uuid4().hex[:4].upper()}"
+        fam_label = fam_name_input or f"{payload.display_name.strip().split()[0]}'s Family Archive"
+        upsert_family({
+            "family_id": fam_id,
+            "family_name": fam_label,
+            "invite_code": new_code,
+            "created_by": payload.display_name.strip(),
+            "is_demo": False,
+        })
+        fam = get_family(fam_id)
+        role = "admin"  # Founder of their own private family space!
+
+    # Register this family member as a selectable Witness scoped to their family
     upsert_speaker({
         "speaker_id": spk_id,
+        "family_id": fam_id,
         "display_name": payload.display_name.strip(),
         "telugu_label": (payload.telugu_label or payload.display_name).strip(),
         "relation": (payload.relation or "Family Member").strip(),
@@ -801,13 +982,14 @@ def register_user(payload: RegisterRequest):
         "role": role,
         "allow_ai_processing": payload.allow_ai_processing,
         "linked_speaker_id": spk_id,
+        "family_id": fam_id,
     })
 
     token = generate_token()
     create_session(token, uid)
     user = public_user(get_user_by_id(uid))
-    log_audit("USER_REGISTERED", uid, f"New family profile joined ({user['relation']}).", user["display_name"], role)
-    return {"ok": True, "token": token, "user": user, "stats": get_user_stats(user)}
+    log_audit("USER_REGISTERED", uid, f"Joined family '{fam['family_name']}' ({user['relation']}).", user["display_name"], role)
+    return {"ok": True, "token": token, "user": user, "family": fam, "stats": get_user_stats(user)}
 
 
 @app.post("/api/auth/login")
@@ -869,14 +1051,17 @@ def patch_profile(payload: ProfileUpdateRequest, user: Dict[str, Any] = Depends(
 # ── Admin (Family Archivist) Console Endpoints ────────────────────────────────
 @app.get("/api/admin/overview")
 def admin_overview(admin: Dict[str, Any] = Depends(require_admin)):
+    fam_id = _family_id(admin)
     members = [
         {**public_user(u), "stats": get_user_stats(u)}
-        for u in list_users()
+        for u in list_users(fam_id)
     ]
-    unverified_claims = [c for c in list_claims(EVENT_ID) if not c.get("human_verified")]
+    fam_ev_ids = {e["event_id"] for e in list_events(fam_id)}
+    unverified_claims = [c for c in list_claims() if c["event_id"] in fam_ev_ids and not c.get("human_verified")]
     proposed_aliases = [e for e in list_entity_links() if e.get("status") == "proposed"]
     return {
         "admin": admin,
+        "family": get_family(fam_id),
         "members": members,
         "pending_claims": unverified_claims,
         "pending_aliases": proposed_aliases,

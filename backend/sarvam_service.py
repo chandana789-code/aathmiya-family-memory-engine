@@ -51,6 +51,7 @@ class SarvamService:
                 "doc_ai": "doc-ai:v1/parse",
                 "prism": "sarvam-prism",
                 "dictate": "dictate-v1",
+                "voice_agent": "sarvam-105b-conversations",
             },
         }
 
@@ -546,6 +547,68 @@ class SarvamService:
             mode="transcribe",
             language_code=language_code,
         )
+
+    # ── 8. Voice Agent Turn: sarvam-105b-conversations (/v2/chat/completions) ─
+    def voice_agent_reply(
+        self,
+        user_text: str,
+        language_code: str = "te-IN",
+        event_title: str = "our family story",
+        speaker_name: str = "Ammamma",
+    ) -> Dict[str, Any]:
+        """Generate a warm, concise, grandchild-like conversational reply & follow-up
+        tuned for spoken Voice Agent pacing via sarvam-105b-conversations.
+        """
+        lang_names = {
+            "te-IN": "Telugu", "hi-IN": "Hindi", "ta-IN": "Tamil", "kn-IN": "Kannada",
+            "ml-IN": "Malayalam", "mr-IN": "Marathi", "bn-IN": "Bengali",
+            "gu-IN": "Gujarati", "pa-IN": "Punjabi", "od-IN": "Odia",
+        }
+        lang_name = lang_names.get(language_code, "Telugu")
+        if self.is_live:
+            system_prompt = (
+                f"You are AATHMIYA's loving, respectful Voice Agent interviewing an Indian elder ({speaker_name}) "
+                f"about '{event_title}'. Respond in warm, simple spoken {lang_name} (2 short sentences max!): "
+                "first thank them gently for the memory they just shared, then ask ONE easy concrete follow-up "
+                "question (like a festival, neighbor, house landmark, or school year). "
+                "Return ONLY JSON: {\"reply_native\": \"...\", \"reply_en\": \"...\"}."
+            )
+            res = self.chat_json(system_prompt, user_text, temperature=0.45, max_tokens=220)
+            if res and res.get("reply_native"):
+                return {
+                    "ok": True,
+                    "mode": "sarvam_live",
+                    "model": "sarvam-105b-conversations",
+                    "reply_native": res["reply_native"],
+                    "reply_en": res.get("reply_en") or res["reply_native"],
+                }
+
+        # Clean warm fallback templates when offline
+        fallbacks = {
+            "te-IN": (
+                "చాలా ధన్యవాదాలు! ఆ జ్ఞాపకం మా కుటుంబానికి ఎంతో విలువైనది. ఆ సమయంలో చుట్టుపక్కల ఉండే ఇరుగుపొరుగు వారు లేదా పండుగ ఏదైనా గుర్తుందా?",
+                "Thank you so much! That memory is priceless for our family. Do you remember any neighbors or a festival around that time?",
+            ),
+            "hi-IN": (
+                "बहुत धन्यवाद! यह याद हमारे परिवार के लिए अनमोल है। क्या आपको उस समय के आसपास का कोई त्योहार या पड़ोसी याद है?",
+                "Thank you so much! That memory is priceless. Do you remember a festival or neighbor from that time?",
+            ),
+            "ta-IN": (
+                "மிக்க நன்றி! இந்த நினைவு நம் குடும்பத்திற்கு மிக விலைமதிப்பற்றது. அந்த நேரத்தில் நடந்த ஏதாவது திருவிழா அல்லது அண்டை வீட்டார் நினைவிருக்கிறதா?",
+                "Thank you so much! Do you remember a festival or neighbor from around that time?",
+            ),
+        }
+        nat, en = fallbacks.get(language_code, (
+            "Thank you so much! That memory is priceless for our family. Do you remember any festival, street landmark, or relative who was there with you?",
+            "Thank you so much! That memory is priceless for our family. Do you remember any festival, street landmark, or relative who was there with you?",
+        ))
+        return {
+            "ok": True,
+            "mode": "template_fallback",
+            "model": "sarvam-105b-conversations",
+            "reply_native": nat,
+            "reply_en": en,
+        }
 
 
 sarvam_service = SarvamService()

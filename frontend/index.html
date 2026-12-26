@@ -1035,6 +1035,16 @@
             <input id="gate-reg-pwd" type="password" placeholder="Create a strong password" />
             <button type="button" class="pwd-toggle" onclick="togglePwd('gate-reg-pwd', this)">Show</button>
           </div>
+          <div class="form-grid" style="gap:8px; margin-top:4px;">
+            <div>
+              <label>New Family Name *(creates private space)*</label>
+              <input id="gate-reg-family" type="text" placeholder="e.g., Musunuri Family" />
+            </div>
+            <div>
+              <label>OR Join Invite Code *(optional)*</label>
+              <input id="gate-reg-invite" type="text" placeholder="e.g., AATH-4F9K or DEMO-87" />
+            </div>
+          </div>
           <label style="display:flex; align-items:center; gap:7px; font-weight:600; margin-top:10px; font-size:12px; cursor:pointer;">
             <input id="gate-reg-consent" type="checkbox" checked /> Allow Sarvam AI processing for my uploaded testimonies
           </label>
@@ -1100,8 +1110,8 @@
           <span>Grandparents never have to type English or Telugu — 1-tap voice input fills forms, translates stories, and speaks follow-up questions aloud.</span>
         </div>
         <div class="gate-ben">
-          <strong>📄 8 Sarvam AI Products + Primary Docs</strong>
-          <span>Combines Saaras v4, Dictate v1, Sarvam 105B, Token Factory, Mayura, Bulbul, Document AI &amp; Sarvam Prism — oral history meets real certificates.</span>
+          <strong>📄 9 Sarvam AI Products + Primary Docs</strong>
+          <span>Combines Saaras v4, Dictate v1, Voice Agents, Sarvam 105B, Token Factory, Mayura, Bulbul, Document AI &amp; Sarvam Prism — oral history meets real certificates.</span>
         </div>
       </div>
     </div>
@@ -1140,6 +1150,7 @@
       <div class="topbar-actions">
         <span id="sarvam-pill" class="pill"><span class="dot"></span><span>Loading Sarvam status…</span></span>
         <button id="btn-metrics-open" class="btn" onclick="openMetricsModal()">📊 Metrics</button>
+        <button id="btn-kiosk-open" class="btn" onclick="openVoiceAgentKiosk()" style="border-color:#ff6e14; color:#9a3412;">👵 Voice Agent</button>
         <button id="btn-doc-open" class="btn" onclick="openModal('doc-modal', false)" style="border-color:#046a38; color:#046a38;">📄 Scan Doc</button>
         <button id="btn-print-dossier" class="btn" onclick="window.print()" title="Print / Save as Bilingual Heritage PDF">🖨 Print</button>
         <button id="btn-auth-open" class="btn">👤 Sign In / Join</button>
@@ -1196,6 +1207,7 @@
           <span class="sarvam-chip" style="border-color:#a9d5b6; background:#f0fdf4; color:#046a38;">Document AI: doc-ai:v1</span>
           <span class="sarvam-chip" style="border-color:#c7d2fe; background:#eef2ff; color:#1e3a8a;">Prism: sarvam-prism</span>
           <span class="sarvam-chip" style="border-color:#fed7aa; background:#fff7ed; color:#9a3412;">Dictate: dictate-v1</span>
+          <span class="sarvam-chip" style="border-color:#bbf7d0; background:#f0fdf4; color:#166534;">Voice Agent: 105b-conversations</span>
         </div>
       </div>
       <div class="kpis">
@@ -1561,6 +1573,28 @@
     </div>
   </div>
 
+  <!-- Full-Screen Calm Elder Voice Agent Kiosk (Dictate/Saaras + sarvam-105b-conversations + Bulbul!) -->
+  <div id="kiosk-overlay" class="modal-backdrop" style="background:radial-gradient(ellipse 95% 60% at 50% 0%,#ff7a1f 0%,#ff9e59 26%,#d5e1ff 68%,#fafbff 100%); z-index:95;">
+    <div style="width:100%; max-width:620px; background:rgba(255,255,255,0.94); backdrop-filter:blur(18px); border-radius:28px; padding:34px 30px; text-align:center; box-shadow:0 28px 70px rgba(24,24,27,0.16); border:1px solid rgba(255,255,255,0.95);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <span class="badge inferred" id="kiosk-lang-badge">Telugu (te-IN)</span>
+        <button class="btn-sm" onclick="closeVoiceAgentKiosk()">✕ Back to Dossier</button>
+      </div>
+      <div style="font-size:13px; font-weight:700; color:#9a3412; letter-spacing:0.08em; text-transform:uppercase;">Elder Voice Agent · Zero Typing</div>
+      <h2 id="kiosk-prompt-native" class="telugu" style="font-size:24px; line-height:1.45; margin:12px 0 6px; color:#18181b;">నమస్కారం! మన కుటుంబ జ్ఞాపకాన్ని చెప్పడానికి కింది బటన్ నొక్కి మాట్లాడండి.</h2>
+      <p id="kiosk-prompt-en" style="font-size:14px; color:#475569; margin:0 0 22px;">Namaskaram! Tap the big button below and share your family memory in your own voice.</p>
+
+      <button id="btn-kiosk-talk" onclick="toggleKioskTurn()" style="width:154px; height:154px; border-radius:50%; border:none; background:linear-gradient(145deg,#ff6e14,#c2410c); color:#fff; font-size:18px; font-weight:800; box-shadow:0 18px 40px rgba(234,88,12,0.38); cursor:pointer; display:inline-grid; place-items:center; line-height:1.25;">
+        <span>🎙<br/>Tap &amp;<br/>Speak</span>
+      </button>
+
+      <div id="kiosk-status" style="margin-top:16px; font-size:13.5px; font-weight:600; color:#046a38; min-height:20px;"></div>
+      <div id="kiosk-transcript" style="margin-top:12px; text-align:left; font-size:13.5px; color:#18181b;"></div>
+      <div id="kiosk-audio" style="margin-top:10px;"></div>
+      <div style="margin-top:16px; font-size:11.5px; color:#64748b;">Powered by Sarvam Voice Agents (<code>sarvam-105b-conversations</code>) · Dictate v1 / Saaras v4 · Bulbul TTS</div>
+    </div>
+  </div>
+
   <!-- Modal: Evaluation & Trust Metrics -->
   <div id="metrics-modal" class="modal-backdrop">
     <div class="modal wide">
@@ -1588,8 +1622,9 @@
       languages: [],
       localizedQuestion: null,
       localizeEngine: null,
-      eventId: "E001",
+      eventId: "",
       events: [],
+      family: null,
       documents: [],
       recordedBlob: null,
       mediaRecorder: null,
@@ -1718,11 +1753,12 @@
     async function loadAll() {
       await restoreSession();
       const [data, followup] = await Promise.all([
-        api(`/api/dossier?event_id=${encodeURIComponent(state.eventId || "E001")}`),
+        api(`/api/dossier?event_id=${encodeURIComponent(state.eventId || "")}`),
         api("/api/demo-followup").catch(() => null),
       ]);
       state.dossier = data.dossier;
-      state.eventId = data.dossier.event_id;
+      state.family = data.family || null;
+      state.eventId = data.dossier.event_id || "";
       state.events = data.events || [];
       state.documents = data.documents || [];
       state.speakers = data.speakers;
@@ -2086,8 +2122,11 @@
       const greet = langObj?.greeting || "Namaskaram";
       const st = state.stats || {};
       const birthNote = state.user.birth_year ? `Birth year ${state.user.birth_year} active for relative dates` : "Add your birth year in Profile to auto-resolve Class/age memories";
+      const famLabel = state.family ? ` · Family: ${state.family.family_name} · Invite Code: ${state.family.invite_code}` : "";
       document.getElementById("personal-greeting").textContent = `${greet}, ${state.user.display_name}!`;
-      document.getElementById("personal-sub").textContent = `Role: ${state.user.role.toUpperCase()} · ${st.claims_contributed ?? 0} claim(s) contributed · ${birthNote}.`;
+      document.getElementById("personal-sub").innerHTML =
+        `Role: <strong>${esc(state.user.role.toUpperCase())}</strong> · ${st.claims_contributed ?? 0} claim(s) · ${esc(birthNote)}` +
+        (state.family ? ` <span class="sarvam-chip" style="margin-left:6px; cursor:pointer;" onclick="navigator.clipboard?.writeText('${esc(state.family.invite_code)}'); toast('Copied invite code ${esc(state.family.invite_code)}! Share with relatives to join your private family.');">🔑 Invite Code: <strong>${esc(state.family.invite_code)}</strong> (Copy)</span>` : "");
     }
 
     function openPersonalShare(tab) {
@@ -2282,6 +2321,96 @@
     function populateSpeakerDropdown() {
       const sel = document.getElementById("ingest-speaker");
       sel.innerHTML = state.speakers.map(s => `<option value="${esc(s.speaker_id)}">${esc(s.display_name)} (${esc(s.relation)})</option>`).join("");
+    }
+
+    // ── Calm Elder Voice-Agent Kiosk (Dictate/Saaras + sarvam-105b-conversations + Bulbul!) ──
+    const _kiosk = { mr: null, chunks: [] };
+
+    function openVoiceAgentKiosk() {
+      const ov = document.getElementById("kiosk-overlay");
+      const cur = state.languages.find(l => l.code === state.lang);
+      document.getElementById("kiosk-lang-badge").textContent = `${cur?.name || "Telugu"} (${state.lang})`;
+      const topQ = state.dossier?.next_questions?.find(q => q.status === "open");
+      if (topQ) {
+        const nat = (state.lang !== "te-IN" && state.localizedQuestion) ? state.localizedQuestion : topQ.question_te;
+        document.getElementById("kiosk-prompt-native").textContent = nat;
+        document.getElementById("kiosk-prompt-en").textContent = topQ.question_en;
+      }
+      document.getElementById("kiosk-status").textContent = "Ready — tap the orange button and speak naturally.";
+      document.getElementById("kiosk-transcript").innerHTML = "";
+      document.getElementById("kiosk-audio").innerHTML = "";
+      ov.classList.add("open");
+    }
+
+    function closeVoiceAgentKiosk() {
+      if (_kiosk.mr && _kiosk.mr.state === "recording") _kiosk.mr.stop();
+      document.getElementById("kiosk-overlay").classList.remove("open");
+    }
+
+    async function toggleKioskTurn() {
+      const btn = document.getElementById("btn-kiosk-talk");
+      const status = document.getElementById("kiosk-status");
+      const trBox = document.getElementById("kiosk-transcript");
+      const audioBox = document.getElementById("kiosk-audio");
+
+      if (_kiosk.mr && _kiosk.mr.state === "recording") {
+        _kiosk.mr.stop();
+        return;
+      }
+      if (!navigator.mediaDevices?.getUserMedia) {
+        status.textContent = "Microphone access requires HTTPS or localhost.";
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        _kiosk.chunks = [];
+        const mr = new MediaRecorder(stream);
+        _kiosk.mr = mr;
+        btn.innerHTML = "<span>■<br/>Tap to<br/>Finish</span>";
+        btn.classList.add("recording");
+        status.textContent = "Listening warmly… take your time and tap Finish when done.";
+
+        mr.ondataavailable = (e) => { if (e.data.size > 0) _kiosk.chunks.push(e.data); };
+        mr.onstop = async () => {
+          stream.getTracks().forEach(t => t.stop());
+          btn.innerHTML = "<span>🎙<br/>Tap &amp;<br/>Speak</span>";
+          btn.classList.remove("recording");
+          _kiosk.mr = null;
+          status.textContent = "Saving your memory & preparing a warm reply via Sarvam Voice Agent…";
+          const blob = new Blob(_kiosk.chunks, { type: "audio/webm" });
+          const fd = new FormData();
+          fd.append("file", blob, "elder_turn.webm");
+          fd.append("speaker_id", state.user?.linked_speaker_id || "grandmother");
+          fd.append("language_code", state.lang || "te-IN");
+          fd.append("event_id", state.eventId || "E001");
+          try {
+            const res = await api("/api/voice-agent/turn", { method: "POST", body: fd });
+            if (!res.ok) { status.textContent = res.error || "Please try speaking again."; return; }
+            trBox.innerHTML = `
+              <div class="ent-item" style="background:#fff7ed; border-color:#fed7aa;">
+                <div style="font-size:11px; font-weight:700; color:#9a3412;">You said (${esc(res.stt_model)}):</div>
+                <div class="telugu">${esc(res.transcript)}</div>
+              </div>`;
+            document.getElementById("kiosk-prompt-native").textContent = res.reply.reply_native;
+            document.getElementById("kiosk-prompt-en").textContent = res.reply.reply_en;
+            status.textContent = `✓ Saved ${res.claims_extracted} claim(s) to your family archive! Listen below or tap to answer again.`;
+            if (res.tts?.ok && res.tts.audio_base64) {
+              const src = `data:${res.tts.mime_type || "audio/wav"};base64,${res.tts.audio_base64}`;
+              audioBox.innerHTML = `<audio controls autoplay src="${src}" style="width:100%; height:36px;"></audio>`;
+            } else if ("speechSynthesis" in window) {
+              const u = new SpeechSynthesisUtterance(res.reply.reply_native);
+              u.lang = state.lang || "te-IN";
+              window.speechSynthesis.speak(u);
+            }
+            loadAll();
+          } catch (err) {
+            status.textContent = "Error: " + err.message;
+          }
+        };
+        mr.start();
+      } catch (err) {
+        status.textContent = "Microphone permission denied: " + err.message;
+      }
     }
 
     async function runPrismAudit(claimId) {
@@ -2821,6 +2950,7 @@
         state.token = res.token;
         state.user = res.user;
         state.stats = res.stats;
+        state.eventId = "";
         state.guestMode = false;
         sessionStorage.removeItem("aathmiya_guest");
         localStorage.setItem("aathmiya_token", res.token);
@@ -2857,10 +2987,14 @@
             email,
             password,
             allow_ai_processing: document.getElementById("gate-reg-consent").checked,
+            family_name: document.getElementById("gate-reg-family").value.trim(),
+            invite_code: document.getElementById("gate-reg-invite").value.trim(),
           }),
         });
         state.token = res.token;
         state.user = res.user;
+        state.family = res.family || null;
+        state.eventId = "";
         state.stats = res.stats;
         state.guestMode = false;
         sessionStorage.removeItem("aathmiya_guest");
@@ -2896,6 +3030,8 @@
       state.token = null;
       state.user = null;
       state.stats = null;
+      state.family = null;
+      state.eventId = "";
       state.guestMode = false;
       sessionStorage.removeItem("aathmiya_guest");
       localStorage.removeItem("aathmiya_token");
