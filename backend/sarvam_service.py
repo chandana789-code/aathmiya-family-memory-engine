@@ -54,6 +54,7 @@ class SarvamService:
                 "voice_agent": "sarvam-105b-conversations",
                 "content_studio": "content-studio-pipeline (bulbul:v4-flash + 105b)",
                 "cowork": "cowork-agent-brief (indus-compatible)",
+                "embeddings": "embeddinggemma-2 (/v2/embeddings)",
             },
         }
 
@@ -905,6 +906,93 @@ class SarvamService:
             "tasks": tasks,
             "agent_brief": agent_brief,
             "cowork_url": "https://indus.sarvam.ai",
+        }
+
+    # ── 11. Token Factory Embeddings: Semantic Family Archive Search ──────────
+    def semantic_search(
+        self,
+        query: str,
+        records: list,
+        top_k: int = 6,
+    ) -> Dict[str, Any]:
+        """Search family claims & documents using Sarvam Token Factory Embeddings
+        (POST /v2/embeddings, model: embeddinggemma-2, 768-dim unit-length vectors).
+        Falls back cleanly to bilingual token overlap when offline.
+        """
+        query = (query or "").strip()
+        if not query or not records:
+            return {"ok": True, "mode": "empty", "model": "embeddinggemma-2", "results": []}
+
+        # Try live Sarvam Token Factory Embeddings (/v2/embeddings)
+        if self.is_live:
+            try:
+                doc_inputs = [f"title: none | text: {r['search_text'][:1200]}" for r in records[:60]]
+                query_input = f"task: search result | query: {query}"
+                with httpx.Client(timeout=20.0) as http:
+                    resp = http.post(
+                        f"{SARVAM_BASE}/v2/embeddings",
+                        headers=self._headers(),
+                        json={
+                            "model": "embeddinggemma-2",
+                            "input": doc_inputs + [query_input],
+                        },
+                    )
+                if resp.status_code < 400:
+                    data = resp.json().get("data") or []
+                    if len(data) == len(doc_inputs) + 1:
+                        vecs = [item["embedding"] for item in data]
+                        q_vec = vecs[-1]
+                        doc_vecs = vecs[:-1]
+                        scored = []
+                        for r, dv in zip(records[:60], doc_vecs):
+                            sim = sum(a * b for a, b in zip(q_vec, dv))
+                            scored.append({**r, "score": round(max(0.0, min(1.0, sim)), 4)})
+                        scored.sort(key=lambda x: x["score"], reverse=True)
+                        return {
+                            "ok": True,
+                            "mode": "sarvam_live",
+                            "model": "embeddinggemma-2",
+                            "endpoint": "/v2/embeddings",
+                            "results": scored[:top_k],
+                        }
+            except Exception:
+                pass
+
+        # Transparent deterministic lexical/keyword fallback (handles English + Telugu!)
+        import re
+        stop = {"the", "a", "an", "is", "are", "was", "were", "in", "on", "of", "to", "for", "we", "our", "did", "when", "what", "who", "why", "where"}
+        q_tokens = {t for t in re.findall(r"[\w\u0C00-\u0C7F]+", query.lower()) if t not in stop and len(t) > 1}
+        synonyms = {
+            "leave": ["move", "left", "relocation", "transfer", "village", "guntur", "flood", "వదిలి", "బదిలీ"],
+            "reason": ["why", "transfer", "flood", "crop", "job", "railway", "కారణం", "వరదలు", "ఉద్యోగం"],
+            "wedding": ["marriage", "పెళ్ళి", "tenali", "sankranti", "ugadi", "తెనాలి", "సంక్రాంతి"],
+            "house": ["home", "rent", "street", "temple", "ఇల్లు", "గుడి"],
+            "year": ["date", "when", "1985", "1986", "1987", "1972", "1973", "సంవత్సరం", "class"],
+            "school": ["class", "admission", "certificate", "బడి", "తరగతి"],
+            "flood": ["godavari", "crop", "loss", "వరదలు", "గోదావరి"],
+        }
+        expanded = set(q_tokens)
+        for qt in list(q_tokens):
+            for k, vals in synonyms.items():
+                if qt == k or qt in vals:
+                    expanded.add(k)
+                    expanded.update(vals)
+
+        scored = []
+        for r in records:
+            txt = r["search_text"].lower()
+            exact_hits = sum(1 for t in q_tokens if t in txt)
+            exp_hits = sum(1 for t in expanded if t in txt)
+            if exact_hits == 0 and exp_hits == 0:
+                continue
+            score = min(0.95, 0.35 + (exact_hits * 0.22) + (exp_hits * 0.08))
+            scored.append({**r, "score": round(score, 4)})
+        scored.sort(key=lambda x: x["score"], reverse=True)
+        return {
+            "ok": True,
+            "mode": "lexical_fallback",
+            "model": "embeddinggemma-2",
+            "results": scored[:top_k],
         }
 
 

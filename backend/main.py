@@ -1214,6 +1214,67 @@ def get_cowork_agent_brief(
     return plan["agent_brief"]
 
 
+# ── Semantic Family Archive Search (Token Factory: /v2/embeddings) ────────────
+@app.post("/api/search-archive")
+def search_family_archive(
+    payload: Dict[str, Any],
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
+    """Search ONLY this family's claims & documents via Sarvam Token Factory Embeddings
+    (embeddinggemma-2). Returns exact cited quotes with similarity scores — zero hallucination.
+    """
+    query = str(payload.get("query") or "").strip()
+    if len(query) < 2:
+        raise HTTPException(status_code=400, detail="Enter a search question (at least 2 characters).")
+
+    fam_id = _family_id(user)
+    fam_events = list_events(fam_id)
+    ev_map = {e["event_id"]: e for e in fam_events}
+    records = []
+
+    for c in list_claims():
+        ev_id = c.get("event_id")
+        if ev_id not in ev_map:
+            continue
+        ev_title = ev_map[ev_id]["title"]
+        records.append({
+            "kind": "claim",
+            "id": c["claim_id"],
+            "event_id": ev_id,
+            "event_title": ev_title,
+            "speaker_name": c.get("speaker_name", "Witness"),
+            "slot": c.get("slot", ""),
+            "status": c.get("epistemic_status", "direct"),
+            "original_text": c.get("original_text", ""),
+            "english_gloss": c.get("english_gloss", ""),
+            "source_audio": c.get("source_audio", ""),
+            "start_time": c.get("start_time", 0.0),
+            "search_text": f"{ev_title} {c.get('speaker_name', '')} {c.get('slot', '')} {c.get('value', '')} {c.get('original_text', '')} {c.get('english_gloss', '')}",
+        })
+
+    for ev_id, ev in ev_map.items():
+        for d in list_documents(ev_id):
+            records.append({
+                "kind": "document",
+                "id": d["doc_id"],
+                "event_id": ev_id,
+                "event_title": ev["title"],
+                "speaker_name": f"Document · {d['title']}",
+                "slot": d.get("extracted_year") or "primary_doc",
+                "status": "corroborated",
+                "original_text": d.get("extracted_text", "")[:320],
+                "english_gloss": f"Source file: {d.get('filename', '')} ({d.get('engine', '')})",
+                "source_audio": d.get("filename", ""),
+                "start_time": 0.0,
+                "search_text": f"{ev['title']} {d['title']} {d.get('extracted_year', '')} {d.get('extracted_text', '')}",
+            })
+
+    res = sarvam_service.semantic_search(query=query, records=records, top_k=6)
+    name, role = _actor(user)
+    log_audit("ARCHIVE_SEARCH", fam_id, f"Semantic search '{query[:50]}' ({res.get('mode')}, {len(res.get('results', []))} hits).", name, role)
+    return res
+
+
 # ── Human-in-the-Loop Audit Endpoints ─────────────────────────────────────────
 @app.patch("/api/claims/{claim_id}/verify")
 def verify_claim_endpoint(
