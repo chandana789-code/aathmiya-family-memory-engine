@@ -137,12 +137,13 @@ class SarvamService:
         user_prompt: str,
         temperature: float = 0.1,
         max_tokens: int = 1200,
+        model: str = "sarvam-105b",
     ) -> Optional[Dict[str, Any]]:
         if not self.is_live:
             return None
         try:
             payload = {
-                "model": "sarvam-105b",
+                "model": model,
                 "messages": [
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt},
@@ -640,7 +641,13 @@ class SarvamService:
                 "question (like a festival, neighbor, house landmark, or school year). "
                 "Return ONLY JSON: {\"reply_native\": \"...\", \"reply_en\": \"...\"}."
             )
-            res = self.chat_json(system_prompt, user_text, temperature=0.45, max_tokens=220)
+            res = self.chat_json(
+                system_prompt,
+                user_text,
+                temperature=0.45,
+                max_tokens=220,
+                model="sarvam-105b-conversations",
+            )
             if res and res.get("reply_native"):
                 return {
                     "ok": True,
@@ -930,7 +937,7 @@ class SarvamService:
                 query_input = f"task: search result | query: {query}"
                 with httpx.Client(timeout=20.0) as http:
                     resp = http.post(
-                        f"{SARVAM_BASE}/v2/embeddings",
+                        "https://api.sarvam.ai/v2/embeddings",
                         headers=self._headers(),
                         json={
                             "model": "embeddinggemma-2",
