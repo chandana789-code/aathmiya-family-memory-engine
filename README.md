@@ -103,7 +103,7 @@ Implemented in [`backend/languages.py`](backend/languages.py) and selectable liv
 
 ## 6. Sarvam AI Integration
 
-Implemented in [`backend/sarvam_service.py`](backend/sarvam_service.py) with server-side authentication :
+Implemented in [`backend/sarvam_service.py`](backend/sarvam_service.py) with server-side authentication (`SARVAM_API_KEY` via `.env`, never exposed to client JS):
 
 | Product | Model ID | Endpoint | Role in AATHMIYA |
 |---|---|---|---|

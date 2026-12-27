@@ -1,4 +1,12 @@
-+
+"""Structured Claim Extractor for AATHMIYA.
+
+Primary path: Sarvam-105B (POST /v2/chat/completions) with strict JSON schema
+instructions preserving verbatim Telugu/code-mixed text and epistemic honesty.
+
+Deterministic fallback path: Parses Telugu + English + code-mixed transcripts
+locally using kinship_lexicon.py and temporal_resolver.py so the app works
+flawlessly in Hybrid Demo Mode with zero API latency or credit risk.
+"""
 from __future__ import annotations
 
 import uuid
