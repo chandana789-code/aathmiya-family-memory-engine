@@ -1159,6 +1159,7 @@
         <span id="sarvam-pill" class="pill"><span class="dot"></span><span>Loading Sarvam status…</span></span>
         <button id="btn-metrics-open" class="btn" onclick="openMetricsModal()">📊 Metrics</button>
         <button id="btn-kiosk-open" class="btn" onclick="openVoiceAgentKiosk()" style="border-color:#ff6e14; color:#9a3412;">👵 Voice Agent</button>
+        <button id="btn-call-open" class="btn" onclick="openCallModal(0)" style="border-color:#0284c7; color:#0369a1; font-weight:700;">📞 Call Elder</button>
         <button id="btn-studio-open" class="btn" onclick="openContentStudioModal()" style="border-color:#7c3aed; color:#5b21b6;">🎬 Story Studio</button>
         <button id="btn-cowork-open" class="btn" onclick="openCoworkModal()" style="border-color:#0f766e; color:#0f766e;">🤝 Cowork</button>
         <button id="btn-doc-open" class="btn" onclick="openModal('doc-modal', false)" style="border-color:#046a38; color:#046a38;">📄 Scan Doc</button>
@@ -2690,9 +2691,15 @@
     // ── AATHMIYA Call: Zero-Login Link + Sarvam Samvaad Phone Outbounds ────
     let _activeCallCtx = null;
 
-    async function openCallModal(idx) {
-      const q = state.dossier?.next_questions?.[idx];
-      if (!q) return;
+    async function openCallModal(idx = 0) {
+      const questions = state.dossier?.next_questions || [];
+      const q = questions[idx] || questions.find(item => item.status === "open") || {
+        question_id: "",
+        recommended_witness_id: state.speakers?.[0]?.speaker_id || "grandmother",
+        recommended_witness_name: state.speakers?.[0]?.display_name || "Elder",
+        question_en: `Share your memory of "${state.dossier?.title || "our family story"}" in your own words.`,
+        question_te: "",
+      };
       const evId = state.eventId || state.dossier?.event_id || "E001";
       const spkId = q.recommended_witness_id || "grandmother";
       const lang = state.lang || "te-IN";
