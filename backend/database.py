@@ -4,6 +4,7 @@ Zero external database setup required for hackathon demos — stores speakers,
 interviews, extracted claims, human-in-the-loop entity links, follow-up questions,
 and an immutable evidence audit log in a single local SQLite file.
 """
+#Used SQLite as Database
 from __future__ import annotations
 
 import json
