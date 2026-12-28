@@ -6,12 +6,14 @@ engine powered by Sarvam AI (Saaras v4, Sarvam-105B, Mayura/Translate, Bulbul v4
 from __future__ import annotations
 
 import json
+import os
+import re
 import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -338,6 +340,18 @@ def serve_home():
         return JSONResponse({"message": "AATHMIYA API running", "docs": "/docs"})
     return FileResponse(
         index_path,
+        headers={"Cache-Control": "no-store, max-age=0"},
+    )
+
+
+@app.get("/call/{event_id}")
+def serve_elder_call(event_id: str):
+    """Zero-login, elder-friendly phone-call screen opened via WhatsApp / family link."""
+    call_path = FRONTEND_DIR / "call.html"
+    if not call_path.exists():
+        return JSONResponse({"message": "Call UI not found"}, status_code=404)
+    return FileResponse(
+        call_path,
         headers={"Cache-Control": "no-store, max-age=0"},
     )
 
@@ -986,6 +1000,323 @@ def synthesize_speech(payload: TTSRequest):
         language_code=payload.language_code,
         speaker=payload.speaker,
     )
+
+
+# ── AATHMIYA Call: Zero-Login Web Call Link + Sarvam Samvaad Phone Outbounds ──
+@app.get("/api/call-context/{event_id}")
+def get_call_context(
+    event_id: str,
+    speaker: str = Query(default="grandmother"),
+    lang: str = Query(default="te-IN"),
+    qid: str = Query(default=""),
+):
+    """Safe, minimal context for the zero-login elder call page (/call/{event_id})."""
+    ev = get_event(event_id)
+    if not ev:
+        raise HTTPException(status_code=404, detail="Family event not found.")
+    fam_id = ev.get("family_id", "FAM-DEMO")
+    spk = get_speaker(speaker)
+    if not spk or spk.get("family_id", "FAM-DEMO") != fam_id:
+        spk_list = list_speakers(fam_id)
+        spk = spk_list[0] if spk_list else None
+
+    dossier = reconcile_event(event_id)
+    questions = dossier.get("next_questions", [])
+    chosen_q = None
+    if qid:
+        chosen_q = next((q for q in questions if q.get("question_id") == qid), None)
+    if not chosen_q:
+        chosen_q = next((q for q in questions if q.get("status") == "open"), None)
+
+    lang_info = get_language(lang)
+    q_native = chosen_q["question_te"] if chosen_q else lang_info["sample_question"]
+    q_en = chosen_q["question_en"] if chosen_q else f"Share your memory of '{ev['title']}' in your own words."
+    if chosen_q and lang != "te-IN" and sarvam_service.is_live:
+        tr = sarvam_service.translate(q_en, source_language_code="en-IN", target_language_code=lang, mode="conversational")
+        if tr.get("ok") and tr.get("translated_text"):
+            q_native = tr["translated_text"]
+
+    # Respect linked member's AI processing consent flag if registered
+    allow_ai = True
+    if spk:
+        for u in list_users(fam_id):
+            if u.get("linked_speaker_id") == spk["speaker_id"]:
+                allow_ai = bool(u.get("allow_ai_processing", True))
+                break
+
+    return {
+        "ok": True,
+        "event_id": ev["event_id"],
+        "title": ev["title"],
+        "title_te": ev.get("title_te", ""),
+        "speaker_id": spk["speaker_id"] if spk else "grandmother",
+        "speaker_name": spk["display_name"] if spk else "Elder",
+        "speaker_telugu": spk.get("telugu_label", "") if spk else "",
+        "language_code": lang_info["code"],
+        "language_name": lang_info["name"],
+        "greeting": lang_info["greeting"],
+        "question_id": chosen_q["question_id"] if chosen_q else "",
+        "question_native": q_native,
+        "question_en": q_en,
+        "allow_ai_processing": allow_ai,
+        "evidence_score": dossier.get("evidence_score", 0),
+        "samvaad": sarvam_service.samvaad_status(),
+    }
+
+
+@app.post("/api/call-turn")
+async def elder_call_turn(
+    file: UploadFile = File(...),
+    event_id: str = Form(...),
+    speaker_id: str = Form("grandmother"),
+    language_code: str = Form("te-IN"),
+    question_id: str = Form(""),
+):
+    """Handle one spoken turn from the zero-login /call/{event_id} page.
+    Scoped strictly to the target event's own family speakers.
+    """
+    ev = get_event(event_id)
+    if not ev:
+        raise HTTPException(status_code=404, detail="Family event not found.")
+    fam_id = ev.get("family_id", "FAM-DEMO")
+    spk = get_speaker(speaker_id)
+    if not spk or spk.get("family_id", "FAM-DEMO") != fam_id:
+        spk_list = list_speakers(fam_id)
+        if not spk_list:
+            raise HTTPException(status_code=400, detail="No witness profile found for this family event.")
+        spk = spk_list[0]
+        speaker_id = spk["speaker_id"]
+
+    # Check consent flag before running AI processing
+    for u in list_users(fam_id):
+        if u.get("linked_speaker_id") == speaker_id and not u.get("allow_ai_processing", True):
+            return {"ok": False, "error": "AI processing consent is currently turned off for this family member."}
+
+    safe_name = f"call_{uuid.uuid4().hex[:8]}_{Path(file.filename or 'turn.webm').name}"
+    saved_path = UPLOAD_DIR / safe_name
+    content = await file.read()
+    saved_path.write_bytes(content)
+
+    with saved_path.open("rb") as f:
+        stt = sarvam_service.dictate_audio(
+            file_obj=f,
+            filename=safe_name,
+            content_type=file.content_type or "audio/webm",
+            language_code=language_code,
+            mode="codemix",
+        )
+    if not stt.get("ok") or not (stt.get("transcript") or "").strip():
+        return {"ok": False, "error": stt.get("error", "Could not hear clearly — please tap the green button and speak again.")}
+
+    transcript = stt["transcript"].strip()
+    translation_en = None
+    if sarvam_service.is_live and not language_code.startswith("en"):
+        tr = sarvam_service.translate(transcript, language_code, "en-IN", mode="conversational")
+        if tr.get("ok"):
+            translation_en = tr["translated_text"]
+
+    if question_id:
+        mark_question_answered(question_id)
+
+    before_score = reconcile_event(event_id).get("evidence_score", 0)
+    ing = _ingest_interview_pipeline(
+        interview_id=f"IV-{uuid.uuid4().hex[:5].upper()}",
+        speaker_id=speaker_id,
+        title=f"Phone Call Testimony ({spk['display_name']})",
+        transcript=transcript,
+        language=language_code,
+        translation_en=translation_en,
+        source_audio=safe_name,
+        actor_name=spk["display_name"],
+        actor_role="witness_call",
+        event_id=event_id,
+    )
+    after_score = ing["dossier"].get("evidence_score", before_score)
+
+    reply = sarvam_service.voice_agent_reply(
+        user_text=translation_en or transcript,
+        language_code=language_code,
+        event_title=ev["title"],
+        speaker_name=spk["display_name"],
+    )
+    tts = sarvam_service.text_to_speech(text=reply["reply_native"], language_code=language_code)
+    log_audit(
+        "ELDER_CALL_TURN",
+        ing["interview_id"],
+        f"[{event_id}] {spk['display_name']} via zero-login Call Link ({language_code}); score {before_score} -> {after_score}.",
+        spk["display_name"],
+        "witness_call",
+    )
+    return {
+        "ok": True,
+        "transcript": transcript,
+        "translation_en": translation_en,
+        "stt_model": stt.get("model", "dictate-v1"),
+        "reply": reply,
+        "tts": tts,
+        "claims_extracted": ing["claims_extracted"],
+        "evidence_score_before": before_score,
+        "evidence_score_after": after_score,
+    }
+
+
+@app.get("/api/samvaad/status")
+def get_samvaad_status():
+    """Return whether real Sarvam Samvaad outbound phone calling is configured."""
+    return sarvam_service.samvaad_status()
+
+
+@app.post("/api/samvaad/call-elder")
+def trigger_samvaad_call(
+    payload: Dict[str, Any],
+    request: Request,
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
+    """Trigger a real Sarvam Samvaad outbound interview call to a relative's phone."""
+    raw_phone = str(payload.get("phone_number") or "").strip()
+    digits = re.sub(r"\D", "", raw_phone)
+    if len(digits) == 10:
+        user_phone = f"+91{digits}"
+    elif 11 <= len(digits) <= 15:
+        user_phone = f"+{digits}"
+    else:
+        raise HTTPException(status_code=400, detail="Enter a valid 10-digit Indian mobile number or E.164 phone (e.g., +919876543210).")
+
+    if not payload.get("consent_confirmed"):
+        raise HTTPException(status_code=400, detail="Please confirm the family member consented to receiving a recorded memory call.")
+
+    fam_id = _family_id(user)
+    event_id = str(payload.get("event_id") or EVENT_ID).strip()
+    ev = get_event(event_id)
+    if not ev or ev.get("family_id", "FAM-DEMO") != fam_id:
+        raise HTTPException(status_code=403, detail="Access denied to this family event.")
+
+    speaker_id = str(payload.get("speaker_id") or "grandmother").strip()
+    language_code = str(payload.get("language_code") or "te-IN").strip()
+    question_id = str(payload.get("question_id") or "").strip()
+    question_text = str(payload.get("question_text") or "").strip()
+
+    # Check speaker consent flag if linked to a registered user account
+    for u in list_users(fam_id):
+        if u.get("linked_speaker_id") == speaker_id and not u.get("allow_ai_processing", True):
+            raise HTTPException(status_code=403, detail="This family member has disabled AI processing consent in their profile.")
+
+    base_url = os.getenv("PUBLIC_BASE_URL", "").strip().rstrip("/") or str(request.base_url).rstrip("/")
+    wh_secret = os.getenv("SAMVAAD_WEBHOOK_SECRET", "").strip()
+    webhook_url = f"{base_url}/api/samvaad/webhook" + (f"?token={wh_secret}" if wh_secret else "")
+
+    res = sarvam_service.trigger_samvaad_outbound_call(
+        user_phone=user_phone,
+        event_id=event_id,
+        speaker_id=speaker_id,
+        question_id=question_id,
+        question_text=question_text,
+        language_code=language_code,
+        webhook_url=webhook_url,
+    )
+    name, role = _actor(user)
+    log_audit(
+        "SAMVAAD_CALL_TRIGGERED" if res.get("ok") else "SAMVAAD_CALL_SKIPPED",
+        res.get("attempt_id") or event_id,
+        f"Outbound call request ({res.get('mode')}) for speaker={speaker_id}, lang={language_code}.",
+        name,
+        role,
+    )
+    return {
+        **res,
+        "call_link": f"{base_url}/call/{event_id}?speaker={speaker_id}&lang={language_code}" + (f"&qid={question_id}" if question_id else ""),
+    }
+
+
+@app.post("/api/samvaad/webhook")
+async def samvaad_outbound_webhook(
+    request: Request,
+    token: str = Query(default=""),
+):
+    """Receive completed call transcripts from Sarvam Samvaad Outbounds and
+    auto-ingest them into the family dossier (extract -> reconcile -> audit log).
+    """
+    expected_secret = os.getenv("SAMVAAD_WEBHOOK_SECRET", "").strip()
+    header_secret = request.headers.get("X-Webhook-Secret", "").strip()
+    if expected_secret and token != expected_secret and header_secret != expected_secret:
+        raise HTTPException(status_code=401, detail="Invalid webhook token.")
+
+    body = await request.json()
+    attempt_id = str(body.get("attempt_id") or f"ATT-{uuid.uuid4().hex[:6]}")
+    status = str(body.get("status") or "unknown").lower()
+    duration = body.get("duration")
+    vars_obj = body.get("final_agent_variables") or {}
+    event_id = str(vars_obj.get("event_id") or EVENT_ID)
+    speaker_id = str(vars_obj.get("speaker_id") or "grandmother")
+    language_code = str(vars_obj.get("language_code") or "te-IN")
+    question_id = str(vars_obj.get("question_id") or "")
+
+    # Extract only the elder's (user) utterances from interaction_transcript
+    raw_tr = body.get("interaction_transcript")
+    user_lines: List[str] = []
+    if isinstance(raw_tr, list):
+        for turn in raw_tr:
+            if isinstance(turn, dict):
+                role_val = str(turn.get("role") or turn.get("speaker") or "").lower()
+                txt = str(turn.get("text") or turn.get("content") or turn.get("message") or "").strip()
+                if txt and role_val in ("user", "caller", "customer", "human", "elder", ""):
+                    user_lines.append(txt)
+            elif isinstance(turn, str) and turn.strip():
+                user_lines.append(turn.strip())
+    elif isinstance(raw_tr, str) and raw_tr.strip():
+        user_lines.append(raw_tr.strip())
+
+    transcript = " ".join(user_lines).strip()
+    if status != "connected" or not transcript:
+        log_audit("SAMVAAD_WEBHOOK_RECEIVED", attempt_id, f"Call status={status} (duration={duration}s); no speech to ingest.", "Samvaad Webhook", "system")
+        return {"ok": True, "ingested": False, "attempt_id": attempt_id, "status": status}
+
+    ev = get_event(event_id)
+    if not ev:
+        event_id = EVENT_ID
+    fam_id = (ev or {}).get("family_id", "FAM-DEMO")
+    spk = get_speaker(speaker_id)
+    if not spk or spk.get("family_id", "FAM-DEMO") != fam_id:
+        spk_list = list_speakers(fam_id)
+        speaker_id = spk_list[0]["speaker_id"] if spk_list else "grandmother"
+        spk = get_speaker(speaker_id)
+
+    translation_en = None
+    if sarvam_service.is_live and not language_code.startswith("en"):
+        tr = sarvam_service.translate(transcript, language_code, "en-IN", mode="conversational")
+        if tr.get("ok"):
+            translation_en = tr["translated_text"]
+
+    if question_id:
+        mark_question_answered(question_id)
+
+    ing = _ingest_interview_pipeline(
+        interview_id=f"IV-SV-{attempt_id[:8]}",
+        speaker_id=speaker_id,
+        title=f"Samvaad Phone Call ({spk['display_name'] if spk else speaker_id})",
+        transcript=transcript,
+        language=language_code,
+        translation_en=translation_en,
+        source_audio=str(body.get("interaction_id") or attempt_id),
+        actor_name="Sarvam Samvaad",
+        actor_role="webhook",
+        event_id=event_id,
+    )
+    log_audit(
+        "SAMVAAD_WEBHOOK_INGESTED",
+        attempt_id,
+        f"Auto-ingested {ing['claims_extracted']} claim(s) from phone call ({duration}s) into {event_id}.",
+        "Sarvam Samvaad",
+        "webhook",
+    )
+    return {
+        "ok": True,
+        "ingested": True,
+        "attempt_id": attempt_id,
+        "event_id": event_id,
+        "claims_extracted": ing["claims_extracted"],
+        "evidence_score": ing["dossier"].get("evidence_score"),
+    }
 
 
 # ── Content Studio: Family Heritage Audio Keepsake Generator ──────────────────

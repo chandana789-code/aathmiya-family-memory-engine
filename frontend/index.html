@@ -1721,6 +1721,47 @@
     </div>
   </div>
 
+  <!-- Modal: AATHMIYA Call (Zero-Login Link + Sarvam Samvaad Outbound Phone) -->
+  <div id="call-modal" class="modal-backdrop">
+    <div class="modal wide" style="background:#ffffff;">
+      <div class="card-head" style="margin-bottom:10px; flex-wrap:nowrap; align-items:flex-start;">
+        <div>
+          <div class="eyebrow" style="color:#0369a1; margin-bottom:2px;">AATHMIYA Call · Zero-Login &amp; Sarvam Samvaad</div>
+          <h3 class="serif">📞 Call <span id="call-modal-witness">Elder</span></h3>
+          <p class="card-sub">Elders never need to log in — send a one-tap Call Link over WhatsApp, or place a real outbound phone call via Sarvam Samvaad.</p>
+        </div>
+        <button class="btn-sm" onclick="closeModal('call-modal', false)" style="flex-shrink:0;">✕</button>
+      </div>
+
+      <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:14px; padding:14px; margin-bottom:12px;">
+        <div style="font-size:12px; font-weight:800; color:#0c4a6e; margin-bottom:6px;">Option 1 · Zero-Login Web Call Link (Works Immediately!)</div>
+        <p id="call-modal-q" class="card-sub" style="margin-bottom:8px; color:#1e293b;"></p>
+        <input id="call-modal-link" type="text" readonly style="width:100%; padding:9px 10px; border:1px solid #7dd3fc; border-radius:9px; font-size:12px; background:#ffffff; color:#0f172a; margin-bottom:8px;" />
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn-sm btn-primary" onclick="openCallLinkNow()">📞 Open Call Screen Now</button>
+          <button class="btn-sm" onclick="copyCallLink()">📋 Copy Link</button>
+          <button class="btn-sm" onclick="sendCallLinkWhatsApp()" style="border-color:#16a34a; color:#046a38;">📲 Send Link via WhatsApp</button>
+        </div>
+      </div>
+
+      <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:14px; padding:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+          <span style="font-size:12px; font-weight:800; color:#0f172a;">Option 2 · Real Phone Call (Sarvam Samvaad Outbounds)</span>
+          <span id="samvaad-badge" class="badge inferred">Checking…</span>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+          <input id="samvaad-phone" type="tel" placeholder="+91 98765 43210" style="flex:1; min-width:190px; padding:9px 11px; border:1px solid #cbd5e1; border-radius:9px; font-size:13px;" />
+          <button id="btn-samvaad-dial" class="btn-sm" onclick="triggerSamvaadCall()" style="border-color:#0369a1; background:#0369a1; color:#ffffff; font-weight:700; padding:8px 14px;">📞 Place Phone Call</button>
+        </div>
+        <label style="display:flex; align-items:center; gap:7px; font-size:12px; color:#334155; cursor:pointer;">
+          <input id="samvaad-consent" type="checkbox" checked />
+          I confirm this relative agreed to receive a recorded family memory call.
+        </label>
+        <div id="samvaad-result" style="margin-top:8px; font-size:12px; color:#334155;"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: Semantic Family Archive Search Results -->
   <div id="search-modal" class="modal-backdrop">
     <div class="modal wide" style="background:#ffffff;">
@@ -2424,6 +2465,7 @@
             ${q.status === "open" ? `
               <div class="q-actions">
                 <button class="btn-sm" onclick="speakQuestionByIndex(${idx})">🔊 Speak ${esc(langLabel)} (Bulbul)</button>
+                <button class="btn-sm" onclick="openCallModal(${idx})" style="border-color:#0284c7; color:#0369a1; font-weight:700;">📞 Call / Send Call Link</button>
                 <button class="btn-sm" onclick="shareViaWhatsApp(${idx})" style="border-color:#16a34a; color:#046a38;">📲 Ask via WhatsApp</button>
                 ${isTop && state.demoFollowup ? `<button class="btn-sm btn-primary" onclick="runDemoFollowup('${esc(q.question_id)}')">⚡ Simulate Witness Answer (Live Loop)</button>` : ""}
               </div>
@@ -2643,6 +2685,95 @@
       });
       toast(`Entity alias marked as ${status}.`);
       loadAll();
+    }
+
+    // ── AATHMIYA Call: Zero-Login Link + Sarvam Samvaad Phone Outbounds ────
+    let _activeCallCtx = null;
+
+    async function openCallModal(idx) {
+      const q = state.dossier?.next_questions?.[idx];
+      if (!q) return;
+      const evId = state.eventId || state.dossier?.event_id || "E001";
+      const spkId = q.recommended_witness_id || "grandmother";
+      const lang = state.lang || "te-IN";
+      const link = `${window.location.origin}/call/${encodeURIComponent(evId)}?speaker=${encodeURIComponent(spkId)}&lang=${encodeURIComponent(lang)}&qid=${encodeURIComponent(q.question_id || "")}`;
+      _activeCallCtx = { q, evId, spkId, lang, link };
+
+      document.getElementById("call-modal-witness").textContent = q.recommended_witness_name || "Elder";
+      document.getElementById("call-modal-q").textContent = q.question_en || q.question_te || "";
+      document.getElementById("call-modal-link").value = link;
+      document.getElementById("samvaad-result").textContent = "";
+      openModal("call-modal", false);
+
+      try {
+        const sv = await api("/api/samvaad/status");
+        const badge = document.getElementById("samvaad-badge");
+        if (sv.configured) {
+          badge.className = "badge confirmed";
+          badge.textContent = "Samvaad Telephony Ready";
+        } else {
+          badge.className = "badge inferred";
+          badge.textContent = "Telephony Env Setup Optional";
+        }
+      } catch (_) {}
+    }
+
+    function openCallLinkNow() {
+      if (_activeCallCtx?.link) window.open(_activeCallCtx.link, "_blank", "noopener,noreferrer");
+    }
+
+    function copyCallLink() {
+      if (!_activeCallCtx?.link) return;
+      navigator.clipboard?.writeText(_activeCallCtx.link).catch(() => {});
+      toast("Zero-login Call Link copied! Send it to your relative.");
+    }
+
+    function sendCallLinkWhatsApp() {
+      if (!_activeCallCtx) return;
+      const { q, link } = _activeCallCtx;
+      const curLang = state.languages.find(l => l.code === state.lang);
+      const greeting = curLang?.greeting || "Namaskaram";
+      const msg = `${greeting}! Tap this simple link to answer a family memory call for "${state.dossier?.title || "our family story"}" (no login needed — just press the green Answer button and speak):\n${link}\n\nQuestion: ${q.question_en}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+      toast("WhatsApp Call Link ready!");
+    }
+
+    async function triggerSamvaadCall() {
+      if (!_activeCallCtx) return;
+      const phone = document.getElementById("samvaad-phone").value.trim();
+      const consent = document.getElementById("samvaad-consent").checked;
+      const box = document.getElementById("samvaad-result");
+      const btn = document.getElementById("btn-samvaad-dial");
+      if (!phone) {
+        box.innerHTML = `<span style="color:#b91c1c;">Enter a 10-digit Indian mobile number or +91 number first.</span>`;
+        return;
+      }
+      btn.disabled = true;
+      box.textContent = "Connecting to Sarvam Samvaad Outbounds API…";
+      try {
+        const res = await api("/api/samvaad/call-elder", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            phone_number: phone,
+            consent_confirmed: consent,
+            event_id: _activeCallCtx.evId,
+            speaker_id: _activeCallCtx.spkId,
+            language_code: _activeCallCtx.lang,
+            question_id: _activeCallCtx.q.question_id || "",
+            question_text: _activeCallCtx.q.question_en || "",
+          }),
+        });
+        if (res.ok) {
+          box.innerHTML = `<span style="color:#046a38; font-weight:700;">✓ Real outbound call triggered via Sarvam Samvaad!</span> Attempt ID: <code>${esc(res.attempt_id || "")}</code>. The transcript will auto-update your dossier once the call finishes.`;
+        } else {
+          box.innerHTML = `<span style="color:#92400e;">${esc(res.error || "Samvaad outbound not configured.")}</span>`;
+        }
+      } catch (err) {
+        box.innerHTML = `<span style="color:#b91c1c;">${esc(err.message)}</span>`;
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     function shareViaWhatsApp(idx) {

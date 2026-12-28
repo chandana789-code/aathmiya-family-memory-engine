@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>AATHMIYA Call — Share Your Family Memory</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      font-family: "Plus Jakarta Sans", "Noto Sans Telugu", system-ui, sans-serif;
+      background: radial-gradient(circle at top, #182b63 0%, #0b1433 55%, #060b1d 100%);
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 18px 28px;
+      text-align: center;
+    }
+    .telugu { font-family: "Noto Sans Telugu", "Plus Jakarta Sans", sans-serif; line-height: 1.55; }
+    .top-bar {
+      width: 100%; max-width: 440px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; color: #cbd5e1;
+    }
+    .brand-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 11px; border-radius: 999px;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16);
+      font-weight: 700; letter-spacing: .04em; color: #fef3c7;
+    }
+    .timer {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700; color: #86efac;
+      background: rgba(22,163,74,0.16);
+      border: 1px solid rgba(134,239,172,0.3);
+      padding: 4px 10px; border-radius: 999px;
+    }
+    .stage {
+      width: 100%; max-width: 440px;
+      display: flex; flex-direction: column; align-items: center; gap: 16px;
+      margin: auto 0;
+      padding: 12px 0;
+    }
+    .avatar-wrap {
+      position: relative; width: 128px; height: 128px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 4px;
+    }
+    .halo {
+      position: absolute; inset: 0; border-radius: 999px;
+      border: 2px solid rgba(255,153,51,0.45);
+      opacity: 0;
+    }
+    .listening .halo {
+      animation: pulse 1.6s ease-out infinite;
+      border-color: rgba(74,222,128,0.85);
+    }
+    .speaking .halo {
+      animation: pulse 1.8s ease-out infinite;
+      border-color: rgba(251,191,36,0.85);
+    }
+    @keyframes pulse {
+      0% { transform: scale(0.95); opacity: 0.9; }
+      100% { transform: scale(1.52); opacity: 0; }
+    }
+    .avatar {
+      width: 112px; height: 112px; border-radius: 999px;
+      background: linear-gradient(135deg, #ff9933 0%, #c2410c 52%, #0a174a 100%);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 46px;
+      box-shadow: 0 14px 40px rgba(0,0,0,0.45), inset 0 2px 6px rgba(255,255,255,0.28);
+      border: 3px solid rgba(255,255,255,0.22);
+    }
+    .caller-name { font-size: 26px; font-weight: 800; letter-spacing: -.01em; }
+    .caller-sub { font-size: 13.5px; color: #cbd5e1; }
+    .q-card {
+      width: 100%;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.16);
+      backdrop-filter: blur(12px);
+      border-radius: 20px;
+      padding: 18px 16px;
+    }
+    .q-native { font-size: 20px; font-weight: 700; color: #fef3c7; margin-bottom: 8px; }
+    .q-en { font-size: 13.5px; color: #e2e8f0; line-height: 1.45; }
+    .status-line { font-size: 14px; font-weight: 600; color: #93c5fd; min-height: 22px; }
+    .saved-card {
+      width: 100%;
+      background: rgba(22,163,74,0.15);
+      border: 1px solid rgba(134,239,172,0.42);
+      border-radius: 16px;
+      padding: 14px;
+      font-size: 13.5px;
+      color: #dcfce7;
+      text-align: left;
+    }
+    .controls {
+      width: 100%; max-width: 440px;
+      display: flex; align-items: center; justify-content: center; gap: 28px;
+      padding-top: 8px;
+    }
+    .circle-btn {
+      width: 82px; height: 82px; border-radius: 999px; border: none;
+      color: #fff; font-weight: 800; font-size: 12px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      cursor: pointer; transition: transform .15s ease, box-shadow .15s ease;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.4);
+    }
+    .circle-btn:active { transform: scale(0.95); }
+    .circle-btn .ico { font-size: 28px; line-height: 1; }
+    .btn-answer { background: linear-gradient(135deg, #16a34a, #15803d); }
+    .btn-talk { background: linear-gradient(135deg, #ea580c, #c2410c); width: 92px; height: 92px; }
+    .btn-talk.recording { background: linear-gradient(135deg, #dc2626, #991b1b); }
+    .btn-end { background: linear-gradient(135deg, #dc2626, #991b1b); }
+    .btn-ghost {
+      width: 58px; height: 58px; border-radius: 999px;
+      background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);
+      color: #fff; font-size: 20px; cursor: pointer;
+    }
+    .consent-note {
+      max-width: 420px; font-size: 11px; color: #94a3b8; line-height: 1.4;
+      margin-top: 12px;
+    }
+    .hidden { display: none !important; }
+    .tricolor {
+      width: 100%; max-width: 440px; height: 3px; border-radius: 999px;
+      background: linear-gradient(90deg, #ff9933 0%, #ffffff 50%, #138808 100%);
+      opacity: .75; margin-bottom: 10px;
+    }
+    a.back-link { color: #93c5fd; text-decoration: none; font-weight: 600; font-size: 13px; }
+    audio { width: 100%; height: 36px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div style="width:100%; max-width:440px;">
+    <div class="tricolor"></div>
+    <div class="top-bar">
+      <span class="brand-pill">🪔 AATHMIYA CALL</span>
+      <span id="call-timer" class="timer hidden">00:00</span>
+      <span id="lang-pill">te-IN</span>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div id="avatar-wrap" class="avatar-wrap">
+      <div class="halo"></div>
+      <div class="avatar">👵</div>
+    </div>
+
+    <div>
+      <div id="caller-name" class="caller-name">Connecting…</div>
+      <div id="caller-sub" class="caller-sub">Family Memory Call · No login needed</div>
+    </div>
+
+    <div class="q-card">
+      <div id="q-native" class="q-native telugu">లోడ్ అవుతోంది…</div>
+      <div id="q-en" class="q-en">Loading your family's question…</div>
+      <audio id="reply-audio" class="hidden" controls></audio>
+    </div>
+
+    <div id="status-line" class="status-line">Tap the green button to answer</div>
+    <div id="saved-box" class="saved-card hidden"></div>
+  </div>
+
+  <div style="width:100%; max-width:440px; display:flex; flex-direction:column; align-items:center;">
+    <!-- Pre-call controls -->
+    <div id="ctrl-pre" class="controls">
+      <button class="circle-btn btn-answer" onclick="answerCall()">
+        <span class="ico">📞</span>
+        <span>Answer</span>
+      </button>
+    </div>
+
+    <!-- Active-call controls -->
+    <div id="ctrl-live" class="controls hidden">
+      <button class="btn-ghost" title="Repeat Question" onclick="speakPrompt()">🔊</button>
+      <button id="btn-talk" class="circle-btn btn-talk" onclick="toggleSpeak()">
+        <span class="ico" id="talk-ico">🎙</span>
+        <span id="talk-lbl">Speak</span>
+      </button>
+      <button class="circle-btn btn-end" onclick="endCall()">
+        <span class="ico">📵</span>
+        <span>End</span>
+      </button>
+    </div>
+
+    <!-- Post-call controls -->
+    <div id="ctrl-done" class="controls hidden" style="flex-direction:column; gap:10px;">
+      <button class="circle-btn btn-answer" style="width:auto; height:auto; padding:12px 24px; border-radius:999px; font-size:14px;" onclick="resumeCall()">
+        🎙 Share Another Memory
+      </button>
+      <a href="/" class="back-link">Open Full Family Dossier ↗</a>
+    </div>
+
+    <p class="consent-note">
+      This call is recorded only to preserve your family's memory in AATHMIYA with your exact words.
+      Powered by Sarvam AI (Dictate/Saaras · 105B-Conversations · Bulbul).
+    </p>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const pathParts = window.location.pathname.split("/").filter(Boolean);
+    const eventId = pathParts[pathParts.length - 1] || "E001";
+    const speakerParam = params.get("speaker") || "grandmother";
+    const langParam = params.get("lang") || "te-IN";
+    const qidParam = params.get("qid") || "";
+
+    let ctx = null;
+    let mr = null;
+    let chunks = [];
+    let timerId = null;
+    let seconds = 0;
+    let totalClaims = 0;
+    let lastScore = null;
+
+    function fmtTime(s) {
+      const m = String(Math.floor(s / 60)).padStart(2, "0");
+      const r = String(s % 60).padStart(2, "0");
+      return `${m}:${r}`;
+    }
+
+    function setVisual(mode) {
+      const w = document.getElementById("avatar-wrap");
+      w.classList.remove("listening", "speaking");
+      if (mode) w.classList.add(mode);
+    }
+
+    function playBase64Audio(b64, mime, fallbackText) {
+      const audio = document.getElementById("reply-audio");
+      setVisual("speaking");
+      if (b64) {
+        audio.src = `data:${mime || "audio/wav"};base64,${b64}`;
+        audio.classList.remove("hidden");
+        audio.onended = () => setVisual(null);
+        audio.play().catch(() => setVisual(null));
+      } else if ("speechSynthesis" in window && fallbackText) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(fallbackText);
+        u.lang = ctx?.language_code || langParam;
+        u.onend = () => setVisual(null);
+        window.speechSynthesis.speak(u);
+      } else {
+        setVisual(null);
+      }
+    }
+
+    async function speakPrompt() {
+      const txt = document.getElementById("q-native").textContent.trim();
+      if (!txt) return;
+      document.getElementById("status-line").textContent = "Speaking the question…";
+      try {
+        const res = await fetch("/api/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: txt, language_code: ctx?.language_code || langParam }),
+        });
+        const data = await res.json();
+        if (data.ok && data.audio_base64) {
+          playBase64Audio(data.audio_base64, data.mime_type, txt);
+        } else {
+          playBase64Audio(null, null, txt);
+        }
+        document.getElementById("status-line").textContent = "Tap the orange mic button and answer warmly";
+      } catch (_) {
+        playBase64Audio(null, null, txt);
+      }
+    }
+
+    async function loadContext() {
+      try {
+        const url = `/api/call-context/${encodeURIComponent(eventId)}?speaker=${encodeURIComponent(speakerParam)}&lang=${encodeURIComponent(langParam)}&qid=${encodeURIComponent(qidParam)}`;
+        const r = await fetch(url);
+        if (!r.ok) throw new Error("Call link could not be loaded.");
+        ctx = await r.json();
+        lastScore = ctx.evidence_score;
+        document.getElementById("caller-name").textContent = ctx.speaker_name || "Family Call";
+        document.getElementById("caller-sub").textContent = `${ctx.title} · ${ctx.language_name}`;
+        document.getElementById("lang-pill").textContent = ctx.language_code;
+        document.getElementById("q-native").textContent = ctx.question_native;
+        document.getElementById("q-en").textContent = ctx.question_en;
+        if (!ctx.allow_ai_processing) {
+          document.getElementById("status-line").textContent = "AI processing consent is turned off for this relative.";
+        }
+      } catch (e) {
+        document.getElementById("caller-name").textContent = "AATHMIYA Call";
+        document.getElementById("status-line").textContent = e.message;
+      }
+    }
+
+    function answerCall() {
+      if (ctx && ctx.allow_ai_processing === false) return;
+      document.getElementById("ctrl-pre").classList.add("hidden");
+      document.getElementById("ctrl-done").classList.add("hidden");
+      document.getElementById("ctrl-live").classList.remove("hidden");
+      const timerEl = document.getElementById("call-timer");
+      timerEl.classList.remove("hidden");
+      if (!timerId) {
+        timerId = setInterval(() => {
+          seconds += 1;
+          timerEl.textContent = fmtTime(seconds);
+        }, 1000);
+      }
+      speakPrompt();
+    }
+
+    function resumeCall() {
+      answerCall();
+    }
+
+    async function toggleSpeak() {
+      const btn = document.getElementById("btn-talk");
+      const ico = document.getElementById("talk-ico");
+      const lbl = document.getElementById("talk-lbl");
+      const status = document.getElementById("status-line");
+
+      if (mr && mr.state === "recording") {
+        mr.stop();
+        return;
+      }
+      if (!navigator.mediaDevices?.getUserMedia) {
+        status.textContent = "Please open this link on HTTPS or allow microphone access.";
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        chunks = [];
+        mr = new MediaRecorder(stream);
+        btn.classList.add("recording");
+        ico.textContent = "■";
+        lbl.textContent = "Done";
+        setVisual("listening");
+        status.textContent = "Listening… take your time, then tap Done.";
+
+        mr.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+        mr.onstop = async () => {
+          stream.getTracks().forEach(t => t.stop());
+          btn.classList.remove("recording");
+          ico.textContent = "🎙";
+          lbl.textContent = "Speak";
+          setVisual(null);
+          status.textContent = "Saving your memory for the family…";
+          const blob = new Blob(chunks, { type: "audio/webm" });
+          mr = null;
+          const fd = new FormData();
+          fd.append("file", blob, "call_turn.webm");
+          fd.append("event_id", ctx?.event_id || eventId);
+          fd.append("speaker_id", ctx?.speaker_id || speakerParam);
+          fd.append("language_code", ctx?.language_code || langParam);
+          fd.append("question_id", ctx?.question_id || qidParam);
+
+          try {
+            const r = await fetch("/api/call-turn", { method: "POST", body: fd });
+            const res = await r.json();
+            if (!res.ok) {
+              status.textContent = res.error || "Please tap Speak and try again.";
+              return;
+            }
+            totalClaims += (res.claims_extracted || 0);
+            lastScore = res.evidence_score_after;
+            const saved = document.getElementById("saved-box");
+            saved.classList.remove("hidden");
+            saved.innerHTML = "";
+            const hdr = document.createElement("div");
+            hdr.style.fontWeight = "700";
+            hdr.style.marginBottom = "4px";
+            hdr.textContent = `✓ Saved (${res.claims_extracted} fact(s) · Evidence Score ${res.evidence_score_before} → ${res.evidence_score_after})`;
+            const qt = document.createElement("div");
+            qt.className = "telugu";
+            qt.style.opacity = "0.95";
+            qt.textContent = `“${res.transcript}”`;
+            saved.appendChild(hdr);
+            saved.appendChild(qt);
+            document.getElementById("q-native").textContent = res.reply.reply_native;
+            document.getElementById("q-en").textContent = res.reply.reply_en;
+            status.textContent = "Thank you! Tap Speak to answer more, or End to finish.";
+            if (res.tts?.ok && res.tts.audio_base64) {
+              playBase64Audio(res.tts.audio_base64, res.tts.mime_type, res.reply.reply_native);
+            } else {
+              playBase64Audio(null, null, res.reply.reply_native);
+            }
+          } catch (err) {
+            status.textContent = "Network error: " + err.message;
+          }
+        };
+        mr.start();
+      } catch (err) {
+        status.textContent = "Microphone blocked: " + err.message;
+      }
+    }
+
+    function endCall() {
+      if (mr && mr.state === "recording") mr.stop();
+      if (timerId) { clearInterval(timerId); timerId = null; }
+      window.speechSynthesis?.cancel();
+      setVisual(null);
+      document.getElementById("ctrl-live").classList.add("hidden");
+      document.getElementById("ctrl-done").classList.remove("hidden");
+      document.getElementById("status-line").textContent = totalClaims > 0
+        ? `Call ended · Saved ${totalClaims} memory fact(s) (Evidence Score: ${lastScore})`
+        : "Call ended · Thank you for picking up!";
+    }
+
+    loadContext();
+  </script>
+</body>
+</html>

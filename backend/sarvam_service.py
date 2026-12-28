@@ -39,9 +39,11 @@ class SarvamService:
         return True
 
     def status(self) -> Dict[str, Any]:
+        sv = self.samvaad_status()
         return {
             "live_api": self.is_live,
             "mode": "sarvam_live" if self.is_live else "hybrid_demo",
+            "samvaad_configured": sv["configured"],
             "models": {
                 "stt": "saaras:v4",
                 "llm": "sarvam-105b",
@@ -52,6 +54,7 @@ class SarvamService:
                 "prism": "sarvam-prism",
                 "dictate": "dictate-v1",
                 "voice_agent": "sarvam-105b-conversations",
+                "samvaad_outbounds": "apps.sarvam.ai/api/outbounds",
                 "content_studio": "content-studio-pipeline (bulbul:v4-flash + 105b)",
                 "cowork": "cowork-agent-brief (indus-compatible)",
                 "embeddings": "embeddinggemma-2 (/v2/embeddings)",
@@ -1001,6 +1004,120 @@ class SarvamService:
             "model": "embeddinggemma-2",
             "results": scored[:top_k],
         }
+
+    # ── 12. Voice Agents (Samvaad): Instant Outbound Phone Calls ──────────────
+    def samvaad_status(self) -> Dict[str, Any]:
+        """Report whether Sarvam Samvaad telephony outbound calling is configured."""
+        api_key = os.getenv("SAMVAAD_API_KEY", "").strip()
+        org_id = os.getenv("SAMVAAD_ORG_ID", "").strip()
+        workspace_id = os.getenv("SAMVAAD_WORKSPACE_ID", "").strip()
+        app_id = os.getenv("SAMVAAD_APP_ID", "").strip()
+        connection_id = os.getenv("SAMVAAD_CONNECTION_ID", "").strip()
+        agent_phone = os.getenv("SAMVAAD_AGENT_PHONE", "").strip()
+        missing = [
+            name for name, val in [
+                ("SAMVAAD_API_KEY", api_key),
+                ("SAMVAAD_ORG_ID", org_id),
+                ("SAMVAAD_WORKSPACE_ID", workspace_id),
+                ("SAMVAAD_APP_ID", app_id),
+                ("SAMVAAD_CONNECTION_ID", connection_id),
+                ("SAMVAAD_AGENT_PHONE", agent_phone),
+            ] if not val
+        ]
+        return {
+            "configured": len(missing) == 0,
+            "endpoint": "https://apps.sarvam.ai/api/outbounds",
+            "missing_env": missing,
+            "app_id": app_id or None,
+            "agent_phone": agent_phone or None,
+        }
+
+    def trigger_samvaad_outbound_call(
+        self,
+        user_phone: str,
+        event_id: str,
+        speaker_id: str,
+        question_id: str = "",
+        question_text: str = "",
+        language_code: str = "te-IN",
+        webhook_url: str = "",
+    ) -> Dict[str, Any]:
+        """Place a real outbound interview call to an elder via Sarvam Samvaad Outbounds API.
+        Never fakes a connected call when telephony env vars are missing.
+        """
+        sv = self.samvaad_status()
+        if not sv["configured"]:
+            return {
+                "ok": False,
+                "mode": "not_configured",
+                "missing_env": sv["missing_env"],
+                "error": (
+                    "Sarvam Samvaad phone outbound is not configured yet "
+                    f"(missing: {', '.join(sv['missing_env'])}). "
+                    "Use the zero-login Web Call Link right now, or add your Samvaad telephony env vars in Render."
+                ),
+            }
+
+        api_key = os.getenv("SAMVAAD_API_KEY", "").strip()
+        org_id = os.getenv("SAMVAAD_ORG_ID", "").strip()
+        workspace_id = os.getenv("SAMVAAD_WORKSPACE_ID", "").strip()
+        app_id = os.getenv("SAMVAAD_APP_ID", "").strip()
+        app_version = int(os.getenv("SAMVAAD_APP_VERSION", "1").strip() or "1")
+        connection_id = os.getenv("SAMVAAD_CONNECTION_ID", "").strip()
+        agent_phone = os.getenv("SAMVAAD_AGENT_PHONE", "").strip()
+
+        url = f"https://apps.sarvam.ai/api/outbounds/v1/orgs/{org_id}/workspaces/{workspace_id}/outbounds"
+        payload: Dict[str, Any] = {
+            "app_config": {
+                "app_id": app_id,
+                "app_version": app_version,
+                "connection_config": {
+                    "connection_id": connection_id,
+                    "agent_phone_number": agent_phone,
+                },
+            },
+            "user_config": {
+                "user_phone_number": user_phone,
+                "agent_variables": {
+                    "event_id": event_id,
+                    "speaker_id": speaker_id,
+                    "question_id": question_id,
+                    "question_text": question_text[:400],
+                    "language_code": language_code,
+                },
+            },
+        }
+        if webhook_url:
+            payload["webhook_config"] = {"url": webhook_url}
+
+        try:
+            with httpx.Client(timeout=25.0) as http:
+                r = http.post(
+                    url,
+                    headers={"X-API-Key": api_key, "Content-Type": "application/json"},
+                    json=payload,
+                )
+            if r.status_code >= 400:
+                return {
+                    "ok": False,
+                    "mode": "api_error",
+                    "status_code": r.status_code,
+                    "error": f"Samvaad Outbound API returned {r.status_code}: {r.text[:260]}",
+                }
+            data = r.json()
+            return {
+                "ok": True,
+                "mode": "samvaad_live",
+                "endpoint": "/api/outbounds",
+                "attempt_id": data.get("attempt_id"),
+                "user_phone": user_phone,
+            }
+        except Exception as e:
+            return {
+                "ok": False,
+                "mode": "api_error",
+                "error": f"Failed to reach Sarvam Samvaad Outbounds API: {e}",
+            }
 
 
 sarvam_service = SarvamService()
