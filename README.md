@@ -103,21 +103,30 @@ Implemented in [`backend/languages.py`](backend/languages.py) and selectable liv
 
 ## 6. Sarvam AI Integration
 
-Implemented in [`backend/sarvam_service.py`](backend/sarvam_service.py) with server-side authentication (`SARVAM_API_KEY` via `.env`, never exposed to client JS):
+Implemented in [`backend/sarvam_service.py`](backend/sarvam_service.py) with server-side authentication (`SARVAM_API_KEY` via `.env`, never exposed to client JS).
+
+### Active API Integrations (Live-Verified)
 
 | Product | Model ID | Endpoint | Role in AATHMIYA |
 |---|---|---|---|
-| **Saaras** (Speech-to-Text) | `saaras:v4` | `POST /speech-to-text` | Telugu, English, & code-mixed STT (`codemix`, `transcribe`, `translate`, `translit`) |
+| **Saaras** (Speech-to-Text) | `saaras:v4` | `sarvamai` SDK + `POST /speech-to-text` | Telugu, English, & code-mixed STT (`codemix`, `transcribe`, `translate`, `translit`) |
 | **Sarvam 105B** (Token Factory) | `sarvam-105b` | `POST /v2/chat/completions` | Structured JSON claim extraction & empathetic follow-up questions |
-| **Mayura / Sarvam Translate** | `mayura:v1` / `sarvam-translate:v1` | `POST /translate` | Conversational & formal Telugu ↔ English translation |
-| **Bulbul** (Text-to-Speech) | `bulbul:v4-flash` *(fallback: `bulbul:v3`)* | `POST /text-to-speech` | Low-latency spoken Telugu synthesis for follow-up questions |
+| **Sarvam 105B Conversations** (Voice Agent) | `sarvam-105b-conversations` | `POST /v2/chat/completions` | Calm bidirectional grandparent interviewer (`Dictate/Saaras → 105B-Conversations → Bulbul`) across 10 languages & **AATHMIYA Call** |
+| **Mayura / Sarvam Translate** | `mayura:v1` / `sarvam-translate:v1` | `POST /translate` | Conversational & formal Indian-language ↔ English translation |
+| **Bulbul** (Text-to-Speech) | `bulbul:v4-flash` *(fallback: `bulbul:v3`)* | `POST /text-to-speech` | Low-latency spoken voice synthesis for follow-up questions, calls & keepsakes |
 | **Document AI** (Sarvam Vision) | `doc-ai:v1/parse` | `POST /doc-ai/v1/job/parse` | Parses scanned certificates, ration cards & admission registers to triangulate physical proof against oral memories |
 | **Sarvam Prism** (Decisions API) | `sarvam-prism` | `POST /v2/systemone` | Calibrated System-1 probability audit classifying firsthand vs hearsay, evidence class & follow-up need |
-| **Dictate** (Smart Voice Dictation) | `dictate-v1` *(fallback: `saaras:v4`)* | `POST /v2/dictate` | Keyterm-aware elder voice dictation for event titles & notes (cleanly spells Telugu kinship names & places, strips fillers) |
-| **Voice Agents** (Elder Kiosk Mode) | `sarvam-105b-conversations` | `POST /v2/chat/completions` | Bidirectional calm voice-only grandparent interviewer (`Dictate/Saaras → 105B-Conversations → Bulbul`) across 10 languages |
-| **Content Studio** (Heritage Keepsake) | `bulbul:v4-flash` + `sarvam-105b` | `POST /api/content-studio/generate` | Turns an event dossier, preserved disagreements & certificates into a narrated bilingual Family Heritage Audio Keepsake (playable + downloadable script, matching Sarvam Content Studio's script → voice pipeline) |
-| **Cowork** (Family Research Board) | Agent Brief (`indus.sarvam.ai`) | `POST /api/cowork/generate-plan` | Converts missing-memory gaps, disputed dates & proposed aliases into assignable family tasks with WhatsApp handoffs and a ready-to-import Sarvam Cowork Agent Builder brief |
-| **Token Factory Embeddings** (Archive Search) | `embeddinggemma-2` | `POST /v2/embeddings` | Semantic cross-event search across witness quotes & certificates (768-dim cosine similarity, zero hallucination — returns exact cited quotes) |
+| **Dictate** (Smart Voice Dictation) | `dictate-v1` *(fallback: `saaras:v4`)* | `POST /v2/dictate` | Keyterm-aware elder voice dictation (cleanly spells Telugu kinship names & places, strips fillers) |
+| **Token Factory Embeddings** (Archive Search) | `embeddinggemma-2` | `POST https://api.sarvam.ai/v2/embeddings` | Semantic cross-event search across witness quotes & certificates (768-dim cosine similarity, zero hallucination — exact cited quotes) |
+
+### Workflows & Optional Telephony Integrations
+
+| Feature | Implementation | Notes |
+|---|---|---|
+| **AATHMIYA Call** *(Zero-Login Link)* | `GET /call/{event_id}` · `POST /api/call-turn` | Mobile-first one-tap call link shareable via WhatsApp — elders never need to log in; spoken answers auto-update the dossier & Evidence Score live |
+| **Voice Agents (Samvaad Outbounds)** | `POST apps.sarvam.ai/api/outbounds/...` · `POST /api/samvaad/webhook` | Optional backend integration for real SIM outbound phone calls & auto-ingesting transcripts once `SAMVAAD_*` env vars are configured |
+| **Content Studio** *(Heritage Keepsake)* | `POST /api/content-studio/generate` | Script → voiceover workflow built on `sarvam-105b` + `/translate` + `bulbul:v4-flash` (with `dashboard.sarvam.ai` handoff) |
+| **Cowork** *(Family Research Board)* | `POST /api/cowork/generate-plan` | Converts gaps, disputes & aliases into assignable family tasks plus an exportable `indus.sarvam.ai` Agent Builder brief |
 
 *Hybrid Demo Mode:* If `SARVAM_API_KEY` is omitted, AATHMIYA runs cleanly using local deterministic extraction, built-in Telugu question templates, and browser speech synthesis.
 
@@ -125,6 +134,7 @@ Implemented in [`backend/sarvam_service.py`](backend/sarvam_service.py) with ser
 
 ## 7. UI & Accessibility
 
+- **Zero-Login Elder Call Link (`/call/{event_id}`):** Try it live at [`/call/E001`](https://aathmiya-family-memory-engine.onrender.com/call/E001) — send relatives a WhatsApp link with a giant green **Answer** button, spoken **Bulbul** question, pulsing mic halo, recording consent notice, and live **Evidence Score** updates (no account or typing required).
 - **Sovereign Indian Theme (Tiranga × Ashoka Chakra):** Full-screen welcome & auth gate featuring an animated tricolor ribbon, precision 24-spoke rotating Ashoka Chakra SVG, floating tricolor light motes, and frosted-glass auth card (`prefers-reduced-motion` compliant).
 - **Family Sentiment & Sarvam Co-Brand Emblems:** Custom inline SVG family-roots/diya emblem representing multi-generational warmth alongside a *"Powered by Sarvam AI"* mark.
 - **Role-Based Family Archive:** Sign Up / Login (`hashlib.scrypt` + revocable SQLite sessions), editable member profiles with `birth_year` calibration, per-member **AI Processing Consent toggle**, attributed **Audit Log**, and **Family Archivist (Admin) Console**.
@@ -194,7 +204,7 @@ AATHMIYA/
 │   ├── auth.py                 # Salted scrypt auth, sessions & RBAC guards
 │   ├── database.py             # SQLite persistence, users & attributed audit log
 │   ├── models.py               # Pydantic schemas & epistemic status enums
-│   ├── sarvam_service.py       # Sarvam AI client (Saaras, 105B, Mayura, Bulbul)
+│   ├── sarvam_service.py       # Sarvam AI client (Saaras, 105B, Conversations, Translate, Bulbul, Doc AI, Prism, Dictate, Embeddings, optional Samvaad)
 │   ├── kinship_lexicon.py      # Telugu kinship, place-alias & cultural lexicon
 │   ├── temporal_resolver.py    # Temporal Anchor Algebra (ASCII digit boundary safe)
 │   ├── claim_extractor.py      # Sarvam-105B JSON extractor + local fallback
@@ -204,7 +214,8 @@ AATHMIYA/
 │   ├── languages.py            # 10 Indian languages & regional kinship packs
 │   └── requirements.txt
 ├── frontend/
-│   └── index.html              # Tiranga Welcome Gate, 10-Lang Bar, Dossier & Admin UI
+│   ├── index.html              # Tiranga Welcome Gate, 10-Lang Bar, Dossier, Call Modal & Admin UI
+│   └── call.html               # Zero-login mobile-first elder phone-call experience (/call/{event_id})
 ├── sample_data/
 │   └── seed_family.json        # Synthetic 3-witness Telugu family scenario
 ├── Dockerfile                  # Production container (respects $PORT)
