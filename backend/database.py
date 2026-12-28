@@ -410,7 +410,7 @@ def list_events(family_id: Optional[str] = None) -> List[Dict[str, Any]]:
                        (SELECT COUNT(DISTINCT c.speaker_id) FROM claims c WHERE c.event_id = e.event_id) AS witness_count
                 FROM events e
                 WHERE e.family_id = ?
-                ORDER BY e.is_sample DESC, e.created_at DESC
+                ORDER BY e.is_sample DESC, CASE WHEN e.event_id = 'E001' THEN 0 ELSE 1 END, e.created_at ASC
                 """,
                 (family_id,),
             ).fetchall()
@@ -421,7 +421,7 @@ def list_events(family_id: Optional[str] = None) -> List[Dict[str, Any]]:
                        (SELECT COUNT(*) FROM claims c WHERE c.event_id = e.event_id) AS claim_count,
                        (SELECT COUNT(DISTINCT c.speaker_id) FROM claims c WHERE c.event_id = e.event_id) AS witness_count
                 FROM events e
-                ORDER BY e.is_sample DESC, e.created_at DESC
+                ORDER BY e.is_sample DESC, CASE WHEN e.event_id = 'E001' THEN 0 ELSE 1 END, e.created_at ASC
                 """
             ).fetchall()
     out = []

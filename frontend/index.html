@@ -1222,7 +1222,7 @@
     <!-- Hero Dossier Summary -->
     <section class="hero">
       <div>
-        <div class="eyebrow">Auditable Family Event Dossier · E001</div>
+        <div id="event-eyebrow" class="eyebrow">Auditable Family Event Dossier · E001</div>
         <h2 id="event-title" class="serif">Family Relocation to Vijayawada</h2>
         <p id="event-title-te" class="hero-te telugu">కుటుంబం విజయవాడకు మారిన సంఘటన</p>
         <p id="event-summary" class="hero-summary">Loading witness evidence…</p>
@@ -1235,6 +1235,8 @@
           <span class="sarvam-chip" style="border-color:#c7d2fe; background:#eef2ff; color:#1e3a8a;">Prism: sarvam-prism</span>
           <span class="sarvam-chip" style="border-color:#fed7aa; background:#fff7ed; color:#9a3412;">Dictate: dictate-v1</span>
           <span class="sarvam-chip" style="border-color:#bbf7d0; background:#f0fdf4; color:#166534;">Voice Agent: 105b-conversations</span>
+          <span class="sarvam-chip" style="border-color:#bfdbfe; background:#eff6ff; color:#1d4ed8;">Embeddings: embeddinggemma-2</span>
+          <span class="sarvam-chip" style="border-color:#bae6fd; background:#f0f9ff; color:#0369a1;">Call Link: Zero-Login</span>
           <span class="sarvam-chip" style="border-color:#ddd6fe; background:#f5f3ff; color:#5b21b6;">Content Studio: keepsake</span>
           <span class="sarvam-chip" style="border-color:#99f6e4; background:#f0fdfa; color:#0f766e;">Cowork: family tasks</span>
         </div>
@@ -1938,8 +1940,12 @@
 
       // Hero
       const activeLang = state.languages.find(l => l.code === state.lang);
+      const eyebrow = document.getElementById("event-eyebrow");
+      if (eyebrow) eyebrow.textContent = `Auditable Family Event Dossier · ${d.event_id || "EVENT"}`;
       document.getElementById("event-title").textContent = d.title;
-      document.getElementById("event-title-te").textContent = d.is_sample ? (activeLang ? activeLang.sample_title : d.title_te) : (d.title_te || "Custom Family Event Dossier");
+      document.getElementById("event-title-te").textContent = d.event_id === "E001"
+        ? (activeLang ? activeLang.sample_title : d.title_te)
+        : (d.title_te || "Custom Family Event Dossier");
       document.getElementById("event-summary").textContent = d.summary;
       renderEventBar();
       renderPersonalCard();
