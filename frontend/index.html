@@ -1734,8 +1734,8 @@
         <button class="btn-sm" onclick="closeModal('call-modal', false)" style="flex-shrink:0;">✕</button>
       </div>
 
-      <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:14px; padding:14px; margin-bottom:12px;">
-        <div style="font-size:12px; font-weight:800; color:#0c4a6e; margin-bottom:6px;">Option 1 · Zero-Login Web Call Link (Works Immediately!)</div>
+      <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:14px; padding:14px;">
+        <div style="font-size:12px; font-weight:800; color:#0c4a6e; margin-bottom:6px;">One-Tap Zero-Login Call Link</div>
         <p id="call-modal-q" class="card-sub" style="margin-bottom:8px; color:#1e293b;"></p>
         <input id="call-modal-link" type="text" readonly style="width:100%; padding:9px 10px; border:1px solid #7dd3fc; border-radius:9px; font-size:12px; background:#ffffff; color:#0f172a; margin-bottom:8px;" />
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -1745,10 +1745,10 @@
         </div>
       </div>
 
-      <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:14px; padding:14px;">
+      <div id="samvaad-panel" class="hidden" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:14px; padding:14px; margin-top:12px;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
-          <span style="font-size:12px; font-weight:800; color:#0f172a;">Option 2 · Real Phone Call (Sarvam Samvaad Outbounds)</span>
-          <span id="samvaad-badge" class="badge inferred">Checking…</span>
+          <span style="font-size:12px; font-weight:800; color:#0f172a;">Direct Phone Call (Sarvam Samvaad)</span>
+          <span id="samvaad-badge" class="badge confirmed">Samvaad Telephony Ready</span>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
           <input id="samvaad-phone" type="tel" placeholder="+91 98765 43210" style="flex:1; min-width:190px; padding:9px 11px; border:1px solid #cbd5e1; border-radius:9px; font-size:13px;" />
@@ -2710,17 +2710,14 @@
       document.getElementById("call-modal-q").textContent = q.question_en || q.question_te || "";
       document.getElementById("call-modal-link").value = link;
       document.getElementById("samvaad-result").textContent = "";
+      const samvaadPanel = document.getElementById("samvaad-panel");
+      if (samvaadPanel) samvaadPanel.classList.add("hidden");
       openModal("call-modal", false);
 
       try {
         const sv = await api("/api/samvaad/status");
-        const badge = document.getElementById("samvaad-badge");
-        if (sv.configured) {
-          badge.className = "badge confirmed";
-          badge.textContent = "Samvaad Telephony Ready";
-        } else {
-          badge.className = "badge inferred";
-          badge.textContent = "Telephony Env Setup Optional";
+        if (sv.configured && samvaadPanel) {
+          samvaadPanel.classList.remove("hidden");
         }
       } catch (_) {}
     }
