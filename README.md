@@ -2,10 +2,11 @@
 
 > *One family's memories. Many perspectives. A history grounded in evidence.*
 >
-> **Live App:** [https://aathmiya-family-memory-engine.onrender.com](https://aathmiya-family-memory-engine.onrender.com) *(Render Free tier — first load may take ~30–50s to wake up)*
+> **Live App:** [https://aathmiya-family-memory-engine.onrender.com](https://aathmiya-family-memory-engine.onrender.com) · **Zero-Login Elder Call Demo:** [/call/E001](https://aathmiya-family-memory-engine.onrender.com/call/E001) *(Render Free tier — first load may take ~30–50s to wake up)*
 
 [![Live App](https://img.shields.io/badge/Live%20Demo-Render-46E3B7?style=flat-square)](https://aathmiya-family-memory-engine.onrender.com)
-[![Sarvam AI](https://img.shields.io/badge/Powered%20by-Sarvam%20AI-0A174A?style=flat-square)](#6-sarvam-ai-integration)
+[![Elder Call](https://img.shields.io/badge/Zero--Login%20Call-%2Fcall%2FE001-0369A1?style=flat-square)](https://aathmiya-family-memory-engine.onrender.com/call/E001)
+[![Sarvam AI](https://img.shields.io/badge/Sarvam%20AI-9%20Live%20Models%2FEndpoints-0A174A?style=flat-square)](#6-sarvam-ai-integration)
 [![Indian Theme](https://img.shields.io/badge/Heritage-Sovereign%20Indian%20AI-FF671F?style=flat-square)](#7-ui--accessibility)
 [![Benchmark](https://img.shields.io/badge/Deterministic%20Eval-100%25%20%7C%2023%20Checks-046A38?style=flat-square)](#4-reproducible-evaluation)
 [![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?style=flat-square)](#3-system-architecture)
@@ -13,6 +14,15 @@
 [![Deploy](https://img.shields.io/badge/Deploy-Render%20%7C%20Docker-46E3B7?style=flat-square)](#8-one-click-live-deployment-render--docker)
 
 **AATHMIYA** is a multilingual, evidence-grounded **cross-witness oral-history reconstruction engine** powered by **Sarvam AI**. Rather than summarizing a single voice note or flattening disagreements into one hallucinated paragraph, AATHMIYA treats family memory like a careful investigator: it extracts atomic claims from multiple relatives' Telugu, English, and code-mixed testimonies, converts relative life-stage anchors into mathematical intervals, preserves minority dissent, detects missing causal gaps, and speaks the **Next-Best-Question** aloud in Telugu to close the loop.
+
+### 60-Second Judge Walkthrough
+
+1. **Open `E001` (default landing view):** See conflicting witness memories (`1985` vs `1987`) computed via **Temporal Anchor Algebra** (`Class 4 + b=1977 ⇒ [1986, 1987]`) with **0% silent overwrite**.
+2. **Click `Prism` on any claim:** Run **Sarvam Prism** (`/v2/systemone`) to classify firsthand memory vs. hearsay, evidence class, and follow-up need.
+3. **Click `Scan Doc` → Sample 1987 School Certificate:** Watch **Document AI** triangulate paper proof against oral memories and lift the **Evidence Score** live.
+4. **Search `"flood crop loss"` in `Ask Archive`:** Query **Token Factory Embeddings (`embeddinggemma-2`)** for exact cited quotes (no hallucinated summaries).
+5. **Click `📞 Call Elder` (or open [`/call/E001`](https://aathmiya-family-memory-engine.onrender.com/call/E001)):** Tap green **Answer**, listen to **Bulbul** speak Telugu, reply by voice (`Dictate/Saaras → sarvam-105b-conversations`), and watch the dossier update automatically.
+6. **Click `📊 Metrics`:** Inspect the reproducible evaluation suite (**100%** across 23 deterministic checks).
 
 ---
 
@@ -42,15 +52,20 @@ Given a set of multilingual oral-history recordings $R = \{r_1, r_2, \dots, r_k\
 
 ```mermaid
 flowchart LR
-    A["Family Interviews\n(Telugu / English / Code-Mix)"] --> B["Saaras v4\n(Speech-to-Text)"]
+    A["Family Interviews\n(10 Indian Languages / Code-Mix)"] --> B["Saaras v4 & Dictate v1\n(Speech-to-Text)"]
+    P["Scanned Certificates\n(PDF / Photo)"] --> DOC["Document AI\n(doc-ai:v1/parse)"]
     B --> C["Mayura v1 / Translate\n(English Gloss)"]
-    B --> D["Sarvam-105B (Token Factory)\nStructured Claim Extraction"]
+    B --> D["Sarvam-105B\nStructured Claim Extraction"]
     C --> D
+    DOC --> D
     D --> E["Temporal Anchor Algebra\n& Telugu Kinship Lexicon"]
+    D --> PR["Sarvam Prism\n(Firsthand vs. Hearsay)"]
     E --> F["Cross-Witness Reconciler\n(Epistemic Status Machine)"]
+    PR --> F
     F --> G["Auditable Event Dossier\n(Evidence Score · Timeline · Gaps)"]
+    F --> EMB["Token Factory Embeddings\n(embeddinggemma-2 Search)"]
     F --> H["Next-Best-Question Engine\n(Info-Gain Ranked)"]
-    H --> I["Bulbul v4 Flash\n(Spoken Telugu TTS)"]
+    H --> I["Zero-Login Elder Call (/call/E001)\n105B-Conversations + Bulbul TTS"]
     I -->|"Closed-loop reply"| A
 ```
 
