@@ -1,6 +1,6 @@
 # AATHMIYA (ఆత్మీయ) — Cross-Witness Family Memory Intelligence Engine
 
-> *One family's memories. Many perspectives. A history grounded in evidence.*
+> *One family's memories. Many perspectives. A history grounded in evidence...*
 >
 > **Live App:** [https://aathmiya-family-memory-engine.onrender.com](https://aathmiya-family-memory-engine.onrender.com) · **Zero-Login Elder Call Demo:** [/call/E001](https://aathmiya-family-memory-engine.onrender.com/call/E001) *(Render Free tier — first load may take ~30–50s to wake up)*
 
